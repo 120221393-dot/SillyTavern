@@ -2205,3 +2205,29 @@ html.xz-active #xz-app { height: 100dvh !important; }
         color: #9aa3b2; font-size: 13px; cursor: pointer;
     }
 }
+
+/* ── 面板内部整理：扩展列表紧凑、工具栏换行、分组标题 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #top-settings-holder .drawer-content .extension_container {
+        margin: 0 !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .extension_container .inline-drawer-header {
+        padding: 9px 12px !important;
+        margin: 5px 0 !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .flex-container {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    html.xz-active #top-settings-holder .drawer-content hr {
+        border-color: #2b303d !important;
+        margin: 12px 0 !important;
+    }
+    /* 功能目录分组标题更醒目 */
+    html.xz-active .sillydroid-lite-shell-group-title {
+        font-size: 13px !important;
+        color: #ffb37a !important;
+        letter-spacing: 0.06em;
+        margin: 16px 2px 7px !important;
+    }
+}

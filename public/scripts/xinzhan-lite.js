@@ -658,25 +658,27 @@ function buildLiteShellMorePage() {
     page.appendChild(searchWrap);
 
     const groups = [
-        ['常用', [
+        ['开始聊天前', [
             ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => showLiteShell('api')],
             ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', '预设 preset 温度 上下文 提示词 采样 top p 种子 流式', () => openTavernDrawer(liteShellDrawerTargets.preset)],
             ['fa-address-card', '角色卡', '导入、创建和管理角色', '角色 角色卡 character 导入 创建 人设', () => showLiteShell('characters')],
             ['fa-book-atlas', '世界书', '设定集与触发词', '世界书 lorebook world info 设定 触发词 条目', () => openTavernDrawer(liteShellDrawerTargets.world)],
         ]],
-        ['扩展与插件', [
-            ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
-            ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
+        ['聊天与身份', [
+            ['fa-font', '格式化', '提示词格式与上下文模板', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
+            ['fa-face-smile', '用户身份', '你的名字和头像', '用户 身份 persona 名字 头像 人设', () => openTavernDrawer(liteShellDrawerTargets.persona)],
         ]],
-        ['外观与身份', [
-            ['fa-text-height', '聊天显示', '消息字号、字体、行距与间距', '聊天 显示 字号 字体 行距 间距 大小 font size', () => showLiteShell('chatdisplay')],
+        ['外观', [
+            ['fa-text-height', '聊天显示', '消息字号、字体、行距与间距，吉祥物大小', '聊天 显示 字号 字体 行距 间距 大小 font size 吉祥物', () => showLiteShell('chatdisplay')],
             ['fa-palette', '主题外观', '颜色、字体与界面样式', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
             ['fa-panorama', '背景', '聊天背景图', '背景 background 背景图 壁纸', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
-            ['fa-face-smile', '用户身份', '你的名字和头像', '用户 身份 persona 名字 头像 人设', () => openTavernDrawer(liteShellDrawerTargets.persona)],
-            ['fa-font', '格式化', '提示词格式与上下文模板', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
         ]],
-        ['系统与宿主', [
-            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知、主题与外壳开关', '宿主 安卓 设置 更新 通知 版本 反馈 外壳', openHostSettingsPanel],
+        ['扩展与插件', [
+            ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方 正则', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
+            ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
+        ]],
+        ['应用', [
+            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知与外壳开关', '宿主 安卓 设置 更新 通知 版本 反馈 外壳 经典界面', openHostSettingsPanel],
         ]],
     ];
 
@@ -1461,6 +1463,7 @@ function xzTidyPanels() {
 }
 
 function xzBoot() {
+    xzTidyPanels();
     applyChatDisplaySettings();
     initLiteShell();
     // SillyTavern context / 事件总线就绪后再绑一次（init 内部防重复显示）
@@ -1504,5 +1507,5 @@ if (document.readyState === 'loading') {
 } else {
     xzBoot();
 }
-})();xzTidyPanels();
+})();
     
