@@ -2329,3 +2329,8 @@ html.xz-active #xz-app { height: 100dvh !important; }
     html.xz-active .xz-mascot .xz-mascot-bubble { left: 0; transform: translateX(0) scale(.9); }
     html.xz-active .xz-mascot .xz-mascot-bubble.is-show { transform: translateX(0) scale(1); }
 }
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-mascot-bubble { display: none !important; }
+    html.xz-active .xz-mascot .xz-mascot-bubble.is-show { display: block !important; }
+    html.xz-active .xz-mascot { width: var(--xz-mascot-size, 72px) !important; }
+}

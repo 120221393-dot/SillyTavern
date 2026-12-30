@@ -731,7 +731,7 @@ function buildLiteShellMorePage() {
 
 
 // ── 聊天显示设置：字号/字体/行距/消息间距，独立页面、实时预览、本地持久化 ──
-const xzChatDisplayDefaults = { font: 'system', size: 15, lineHeight: 1.45, gap: 8, padding: 10, mascotSize: 48, mascotOpacity: 95 };
+const xzChatDisplayDefaults = { font: 'system', size: 15, lineHeight: 1.45, gap: 8, padding: 10, mascotSize: 72, mascotOpacity: 95 };
 const xzChatFonts = {
     system: 'inherit',
     serif: '"Noto Serif SC", "Songti SC", serif',
