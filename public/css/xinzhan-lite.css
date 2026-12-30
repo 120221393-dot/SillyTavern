@@ -2325,3 +2325,7 @@ html.xz-active #xz-app { height: 100dvh !important; }
         background: #ff8a3d; color: #171a21; font-weight: 700;
     }
 }
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-mascot-bubble { left: 0; transform: translateX(0) scale(.9); }
+    html.xz-active .xz-mascot .xz-mascot-bubble.is-show { transform: translateX(0) scale(1); }
+}

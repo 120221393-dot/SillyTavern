@@ -1166,8 +1166,8 @@ function buildLiteShell() {
             navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
             const rect = navToggle.getBoundingClientRect();
             // 靠边自动躲藏：贴边时半藏进屏幕侧面，点他探出来
-            const dockLeft = rect.left < 26;
-            const dockRight = rect.right > window.innerWidth - 26;
+            const dockLeft = dragFinalX <= 2;
+            const dockRight = dragFinalX >= window.innerWidth - rect.width - 2;
             if (dockLeft || dockRight) {
                 const hiddenX = dockLeft ? -rect.width * 0.55 : window.innerWidth - rect.width * 0.45;
                 navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
