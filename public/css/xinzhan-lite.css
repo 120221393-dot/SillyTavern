@@ -1753,3 +1753,22 @@ html.xz-active #xz-app { height: 100dvh !important; }
         border-radius: 50%; background: #ff8a3d; border: 0;
     }
 }
+
+/* ── 侧边栏覆盖式：打开/折叠导航，主界面位置和宽度都不变 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active .sillydroid-lite-shell-page,
+    html.xz-active .sillydroid-lite-shell.is-nav-collapsed .sillydroid-lite-shell-page {
+        padding-left: 10px !important;
+        transition: none !important;
+    }
+    html.xz-active .sillydroid-lite-shell-nav {
+        z-index: 3700 !important;
+        background: rgba(23, 26, 33, 0.92) !important;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5) !important;
+    }
+    html.xz-active .sillydroid-lite-shell-nav-toggle {
+        z-index: 3701 !important;
+    }
+}
