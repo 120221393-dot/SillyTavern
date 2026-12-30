@@ -2341,3 +2341,11 @@ html.xz-active #xz-app { height: 100dvh !important; }
     }
     html.xz-active .xz-icon-label { font-size: 10px; line-height: 1.1; color: #c8cedb; white-space: nowrap; }
 }
+@media screen and (max-width: 800px) {
+    html.xz-active #connection_profiles { flex: 1 1 100% !important; min-height: 44px; }
+    html.xz-active #view_connection_profile, html.xz-active #create_connection_profile,
+    html.xz-active #update_connection_profile, html.xz-active #edit_connection_profile,
+    html.xz-active #reload_connection_profile, html.xz-active #delete_connection_profile {
+        flex: 1 1 0; min-height: 48px;
+    }
+}
