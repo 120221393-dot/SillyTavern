@@ -965,18 +965,85 @@ function buildLiteShell() {
         mascotBubble.textContent = text;
         mascotBubble.classList.add('is-show');
         window.clearTimeout(mascotBubbleTimer);
-        mascotBubbleTimer = window.setTimeout(() => mascotBubble.classList.remove('is-show'), 1100);
+        mascotBubbleTimer = window.setTimeout(() => { mascotBubble.classList.remove('is-show'); mascotBubble.textContent=''; }, 2600);
     };
+    window.xzMascotSay = showMascotBubble;
+    // 系统提示走气泡：短的直接说，长的只说概要，点气泡展开全文卡片
+    let xzLastNotice = '';
+    const xzShowNoticeCard = () => {
+        if (!xzLastNotice) return;
+        let card = document.getElementById('xz-notice-card');
+        if (!card) {
+            card = liteShellEl('div', 'xz-notice-card');
+            card.id = 'xz-notice-card';
+            card.innerHTML = '<div class="xz-notice-text"></div><button type="button">知道了</button>';
+            card.querySelector('button').addEventListener('click', () => card.remove());
+            document.body.appendChild(card);
+        }
+        card.querySelector('.xz-notice-text').textContent = xzLastNotice;
+    };
+    mascotBubble.style.pointerEvents = 'auto';
+    mascotBubble.addEventListener('click', (e) => { e.stopPropagation(); xzShowNoticeCard(); });
+    const xzNotice = (msg, kind) => {
+        const text = String(msg || '').replace(/<[^>]+>/g, '').trim();
+        if (!text) return;
+        xzLastNotice = text;
+        if (text.length <= 20) {
+            showMascotBubble(text);
+        } else {
+            const head = kind === 'error' ? '出错啦，点我看' : kind === 'success' ? '好啦，点我看' : '有消息，点我看';
+            showMascotBubble(head);
+            window.clearTimeout(mascotBubbleTimer);
+            mascotBubbleTimer = window.setTimeout(() => { mascotBubble.classList.remove('is-show'); mascotBubble.textContent=''; }, 6000);
+        }
+    };
+    const hookToastr = () => {
+        if (!window.toastr || window.toastr.__xzHooked) return !!window.toastr;
+        for (const kind of ['success', 'error', 'info', 'warning']) {
+            const orig = window.toastr[kind]?.bind(window.toastr);
+            if (!orig) continue;
+            window.toastr[kind] = (msg, title, opts) => {
+                const full = [title, msg].filter(Boolean).join('：');
+                if (String(full).length > 60) { xzNotice(full, kind); return orig(msg, title, opts); }
+                xzNotice(full, kind);
+            };
+        }
+        window.toastr.__xzHooked = true;
+        return true;
+    };
+    if (!hookToastr()) { const t2 = setInterval(() => { if (hookToastr()) clearInterval(t2); }, 1200); }
+    // 生成状态：打电脑 + 气泡提示
+    const bindGen = () => {
+        try {
+            const ctx = window.SillyTavern?.getContext?.();
+            if (!ctx?.eventSource || !ctx?.eventTypes) return false;
+            const et = ctx.eventTypes;
+            ctx.eventSource.on(et.GENERATION_STARTED, () => { window.xzGenerating = true; showMascotBubble('思考中…'); });
+            ctx.eventSource.on(et.GENERATION_ENDED, () => { window.xzGenerating = false; showMascotBubble('好了！'); });
+            ctx.eventSource.on(et.GENERATION_STOPPED, () => { window.xzGenerating = false; showMascotBubble('停下啦'); });
+            return true;
+        } catch { return false; }
+    };
+    if (!bindGen()) { const t = setInterval(() => { if (bindGen()) clearInterval(t); }, 1500); }
     const mascotTap = () => {
+        if (navToggle.dataset.xzDocked) {
+            const r = navToggle.getBoundingClientRect();
+            const x = navToggle.dataset.xzDocked === 'left' ? 8 : window.innerWidth - r.width - 8;
+            navToggle.style.setProperty('--xz-mascot-x', `${x}px`);
+            delete navToggle.dataset.xzDocked;
+            showMascotBubble('我出来啦！');
+            playMascotVideo('click', 2600);
+            return;
+        }
         mascotCombo += 1;
         window.clearTimeout(mascotComboTimer);
         mascotComboTimer = window.setTimeout(() => { mascotCombo = 0; }, 650);
         if (mascotCombo >= 4) {
-            playMascotAnim('xz-anim-hug'); playMascotVideo('combo', 3200);
+            playMascotAnim('xz-anim-hug'); playMascotVideo((typeof XZ_MASCOT_ANIMS!=='undefined' && XZ_MASCOT_ANIMS.pain && Math.random() < 0.5) ? 'pain' : 'combo', 3200);
             spawnMascotHearts(navToggle);
             showMascotBubble(mascotPhrases[Math.min(mascotCombo, mascotPhrases.length - 1)]);
         } else if (mascotCombo === 3) {
-            playMascotAnim('xz-anim-jump'); playMascotVideo('combo', 3200);
+            playMascotAnim('xz-anim-jump'); playMascotVideo((typeof XZ_MASCOT_ANIMS!=='undefined' && XZ_MASCOT_ANIMS.pain && Math.random() < 0.5) ? 'pain' : 'combo', 3200);
             showMascotBubble(mascotPhrases[3]);
         } else if (mascotCombo === 2) {
             playMascotAnim('xz-anim-jump'); playMascotVideo('click', 2600);
@@ -1098,6 +1165,17 @@ function buildLiteShell() {
             navToggle.style.setProperty('--xz-mascot-x', `${dragFinalX}px`);
             navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
             const rect = navToggle.getBoundingClientRect();
+            // 靠边自动躲藏：贴边时半藏进屏幕侧面，点他探出来
+            const dockLeft = rect.left < 26;
+            const dockRight = rect.right > window.innerWidth - 26;
+            if (dockLeft || dockRight) {
+                const hiddenX = dockLeft ? -rect.width * 0.55 : window.innerWidth - rect.width * 0.45;
+                navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
+                navToggle.dataset.xzDocked = dockLeft ? 'left' : 'right';
+                showMascotBubble('我躲这儿啦');
+            } else {
+                delete navToggle.dataset.xzDocked;
+            }
             saveExtensionSetting('mascotPos', { x: Math.round(rect.left), y: Math.round(rect.top) });
             mascotPhys.vsy -= 0.16; mascotPhysRelease();
             const imgEl = navToggle.querySelector('img');
@@ -1276,11 +1354,10 @@ function startMascotLife(mascot) {
     // 预加载姿势图，避免切换闪烁
     Object.values(XZ_MASCOT_ANIMS).forEach((src) => { const i = new Image(); i.src = src; });
     const scenes = [
-        { anim: 'idle', hold: 6500 },
-        { anim: 'typing', hold: 6500 },
-        { anim: null, hold: 2500 },
-        { anim: 'sleep', hold: 6500 },
-        { anim: null, hold: 2500 },
+        { anim: 'sleep', hold: 8000 },
+        { anim: null, hold: 3000 },
+        { anim: 'idle', hold: 6000 },
+        { anim: null, hold: 3000 },
     ];
     const classes = scenes.map((x) => x.cls).filter(Boolean);
     let idx = 0;
@@ -1293,7 +1370,7 @@ function startMascotLife(mascot) {
             const scene = scenes[idx % scenes.length];
             idx += 1;
             mascot.classList.remove(...classes);
-            img.src = scene.anim ? XZ_MASCOT_ANIMS[scene.anim] : frontSrc;
+            img.src = window.xzGenerating ? XZ_MASCOT_ANIMS.typing : (scene.anim ? XZ_MASCOT_ANIMS[scene.anim] : frontSrc);
             if (scene.cls) {
                 void mascot.offsetWidth;
                 mascot.classList.add(scene.cls);
