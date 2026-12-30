@@ -1171,7 +1171,7 @@ function buildLiteShell() {
         dragState.lastTime = now;
         const lean = Math.max(-18, Math.min(18, vx * 20));
         const speed = Math.min(Math.abs(vx), 2.2);
-        mascotPhysKick(1 - speed * 0.07, 1 + speed * 0.11, lean * 0.9);
+        mascotPhysKick(1.55 - speed * 0.07, 1.65 + speed * 0.11, lean * 0.9);
         navToggle.style.transform = `translate3d(${x - dragState.baseLeft}px, ${y - dragState.baseTop}px, 0) rotate(${lean}deg)`;
         if (document.body.classList.contains('xz-nav-open')) {
             layoutRadialNav();
@@ -1333,7 +1333,11 @@ function setLiteShellNavCollapsed(collapsed) {
     }
     document.body.classList.toggle('xz-nav-open', !normalized);
     syncLiteShellNavToggle(normalized);
-    if (!normalized) layoutRadialNav();
+    window.clearTimeout(window.__xzNavAutoClose);
+    if (!normalized) {
+        layoutRadialNav();
+        window.__xzNavAutoClose = window.setTimeout(() => setLiteShellNavCollapsed(true), 3500);
+    }
 }
 
 // 环形导航：模块围吉祥物一圈，靠边自动收弧不越界
