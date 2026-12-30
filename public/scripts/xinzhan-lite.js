@@ -1014,6 +1014,26 @@ function buildLiteShell() {
     };
     const spawnMascotHearts = (host) => spawnParticles(host, 'xz-particle xz-particle-heart', 8,
         ['#ff8fab', '#ffb3c6', '#ff8a3d', '#ffd6a5']);
+    // 即时物理反应层：弹簧积分，压扁/拉长/摆动/回弹都实时跟手指
+    const mascotPhys = { sx: 1, sy: 1, rot: 0, vsx: 0, vsy: 0, vrot: 0, tx: 1, ty: 1, trot: 0, raf: 0 };
+    const mascotPhysStep = () => {
+        const k = 0.22, damp = 0.72;
+        for (const [v, t, vel] of [['sx','tx','vsx'],['sy','ty','vsy'],['rot','trot','vrot']]) {
+            mascotPhys[vel] = (mascotPhys[vel] + (mascotPhys[t] - mascotPhys[v]) * k) * damp;
+            mascotPhys[v] += mascotPhys[vel];
+        }
+        const img = navToggle.querySelector('img');
+        if (img) img.style.transform = `scale(${mascotPhys.sx.toFixed(3)}, ${mascotPhys.sy.toFixed(3)}) rotate(${mascotPhys.rot.toFixed(2)}deg)`;
+        const settled = Math.abs(mascotPhys.sx-1)<0.002 && Math.abs(mascotPhys.sy-1)<0.002 && Math.abs(mascotPhys.rot)<0.05
+            && Math.abs(mascotPhys.vsx)<0.002 && Math.abs(mascotPhys.vrot)<0.05 && mascotPhys.tx===1;
+        mascotPhys.raf = settled ? 0 : requestAnimationFrame(mascotPhysStep);
+        if (settled && img) img.style.transform = '';
+    };
+    const mascotPhysKick = (tx, ty, trot) => {
+        mascotPhys.tx = tx; mascotPhys.ty = ty; mascotPhys.trot = trot;
+        if (!mascotPhys.raf) mascotPhys.raf = requestAnimationFrame(mascotPhysStep);
+    };
+    const mascotPhysRelease = () => mascotPhysKick(1, 1, 0);
     let dragState = null;
     navToggle.addEventListener('pointerdown', (event) => {
         const rect = navToggle.getBoundingClientRect();
@@ -1030,7 +1050,7 @@ function buildLiteShell() {
         const tiltY = ((event.clientY - rect.top) / rect.height - 0.5) * -18;
         navToggle.style.setProperty('--xz-tilt-x', `${tiltY}deg`);
         navToggle.style.setProperty('--xz-tilt-y', `${tiltX}deg`);
-        navToggle.classList.add('is-pressed');
+        navToggle.classList.add('is-pressed'); mascotPhysKick(1.14, 0.84, tiltX * 0.5);
         wakeNavToggle();
     });
     navToggle.addEventListener('pointermove', (event) => {
@@ -1041,7 +1061,7 @@ function buildLiteShell() {
         if (!dragState.moved) {
             dragState.moved = true;
             dragState.size = navToggle.getBoundingClientRect().width;
-            navToggle.classList.add('is-dragging'); playMascotVideo('drag', 0);
+            navToggle.classList.add('is-dragging'); playMascotVideo(Math.random() < 0.5 ? 'dragHug' : 'dragScruff', 0);
             document.body.classList.add('xz-ring-dragging');
         }
         const size = dragState.size;
@@ -1055,6 +1075,8 @@ function buildLiteShell() {
         dragState.lastX = event.clientX;
         dragState.lastTime = now;
         const lean = Math.max(-18, Math.min(18, vx * 20));
+        const speed = Math.min(Math.abs(vx), 2.2);
+        mascotPhysKick(1 - speed * 0.07, 1 + speed * 0.11, lean * 0.9);
         navToggle.style.transform = `translate3d(${x - dragState.baseLeft}px, ${y - dragState.baseTop}px, 0) rotate(${lean}deg)`;
         if (document.body.classList.contains('xz-nav-open')) {
             layoutRadialNav();
@@ -1077,12 +1099,15 @@ function buildLiteShell() {
             navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
             const rect = navToggle.getBoundingClientRect();
             saveExtensionSetting('mascotPos', { x: Math.round(rect.left), y: Math.round(rect.top) });
-            playMascotAnim('xz-anim-squash');
+            mascotPhys.vsy -= 0.16; mascotPhysRelease();
+            const imgEl = navToggle.querySelector('img');
+            if (imgEl && navToggle.dataset.xzFrontSrc) imgEl.src = navToggle.dataset.xzFrontSrc;
             spawnParticles(navToggle, 'xz-particle', 16,
                 ['#ff8a3d', '#ffd166', '#ff8fab', '#8ecae6', '#b8f1cc']);
             layoutRadialNav();
             wakeNavToggle();
         } else {
+            mascotPhys.vsy -= 0.12; mascotPhysRelease();
             mascotTap();
         }
     };
