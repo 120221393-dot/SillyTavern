@@ -73,6 +73,7 @@ function openTavernDrawer(drawerId) {
         ? liteShellPage
         : 'chat';
     hideLiteShell();
+    setLiteShellNavCollapsed(true);
     document.body.dataset.xzPage = 'panel';
     // drawer-toggle 是开关语义：已打开时再点会关掉，所以只在未打开时模拟点击。
     if (!content.classList.contains('openDrawer')) {
@@ -1625,12 +1626,12 @@ const XZ_ICON_LABELS = {
     'fa-save': '保存', 'fa-floppy-disk': '保存', 'fa-folder-open': '打开', 'fa-ellipsis': '更多', 'fa-ellipsis-vertical': '更多',
     'fa-bars': '菜单', 'fa-list': '列表', 'fa-table-cells-large': '网格', 'fa-sort': '排序', 'fa-filter': '筛选',
     'fa-arrow-up': '上移', 'fa-arrow-down': '下移', 'fa-clone': '克隆', 'fa-link': '链接', 'fa-qrcode': '二维码',
-    'fa-power-off': '开关', 'fa-bolt': '快捷', 'fa-clock': '历史', 'fa-tag': '标签', 'fa-tags': '标签',
+    'fa-power-off': '开关', 'fa-info-circle': '详情', 'fa-file-circle-plus': '新建', 'fa-recycle': '重载', 'fa-circle-question': '说明', 'fa-bolt': '快捷', 'fa-clock': '历史', 'fa-tag': '标签', 'fa-tags': '标签',
 };
 function xzLabelIcons(root = document) {
     root.querySelectorAll('button, .menu_button, .drawer-icon, [role="button"]').forEach((btn) => {
         if (btn.dataset.xzLabeled || btn.closest('#xz-app')) return;
-        const icon = btn.querySelector('i.fa-solid, i.fa-regular, i.fa-brands');
+        const icon = btn.querySelector('i.fa-solid, i.fa-regular, i.fa-brands') || (btn.classList.contains('fa-solid') ? btn : null);
         if (!icon) return;
         if (btn.textContent.trim().length > 1) return;
         const cls = [...icon.classList].find(c => XZ_ICON_LABELS[c]);
