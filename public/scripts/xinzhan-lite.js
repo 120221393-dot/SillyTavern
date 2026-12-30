@@ -669,6 +669,7 @@ function buildLiteShellMorePage() {
             ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
         ]],
         ['外观与身份', [
+            ['fa-text-height', '聊天显示', '消息字号、字体、行距与间距', '聊天 显示 字号 字体 行距 间距 大小 font size', () => showLiteShell('chatdisplay')],
             ['fa-palette', '主题外观', '颜色、字体与界面样式', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
             ['fa-panorama', '背景', '聊天背景图', '背景 background 背景图 壁纸', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
             ['fa-face-smile', '用户身份', '你的名字和头像', '用户 身份 persona 名字 头像 人设', () => openTavernDrawer(liteShellDrawerTargets.persona)],
@@ -745,6 +746,123 @@ function buildLiteShellMorePage() {
     return page;
 }
 
+
+// ── 聊天显示设置：字号/字体/行距/消息间距，独立页面、实时预览、本地持久化 ──
+const xzChatDisplayDefaults = { font: 'system', size: 15, lineHeight: 1.45, gap: 8, padding: 10 };
+const xzChatFonts = {
+    system: 'inherit',
+    serif: '"Noto Serif SC", "Songti SC", serif',
+    mono: '"Noto Sans Mono", monospace',
+};
+function getChatDisplaySettings() {
+    return { ...xzChatDisplayDefaults, ...(getExtensionSettings().chatDisplay || {}) };
+}
+function applyChatDisplaySettings() {
+    const cfg = getChatDisplaySettings();
+    const root = document.documentElement;
+    root.style.setProperty('--xz-chat-font-size', `${cfg.size}px`);
+    root.style.setProperty('--xz-chat-line-height', String(cfg.lineHeight));
+    root.style.setProperty('--xz-chat-gap', `${cfg.gap}px`);
+    root.style.setProperty('--xz-chat-padding', `${cfg.padding}px`);
+    root.style.setProperty('--xz-chat-font-family', xzChatFonts[cfg.font] || 'inherit');
+}
+function saveChatDisplaySettings(patch) {
+    saveExtensionSetting('chatDisplay', { ...getChatDisplaySettings(), ...patch });
+    applyChatDisplaySettings();
+}
+function buildLiteShellChatDisplayPage() {
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-chatdisplay');
+    page.dataset.page = 'chatdisplay';
+    const back = liteShellEl('button', 'sillydroid-lite-shell-back-btn');
+    back.type = 'button';
+    back.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    back.appendChild(liteShellEl('span', '', '功能'));
+    back.addEventListener('click', () => showLiteShell('more'));
+    page.appendChild(back);
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '聊天显示'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '调消息的字体、字号、行距和间距，改完立刻生效。'));
+
+    const preview = liteShellEl('div', 'sillydroid-lite-shell-chat-preview');
+    const bubble1 = liteShellEl('div', 'sillydroid-lite-shell-preview-bubble');
+    bubble1.textContent = '这是对方的消息预览。字号、行距和间距调到舒服为止，长段落也能看清每一行。';
+    const bubble2 = liteShellEl('div', 'sillydroid-lite-shell-preview-bubble is-user');
+    bubble2.textContent = '这是我的消息预览。';
+    preview.append(bubble1, bubble2);
+    page.appendChild(preview);
+
+    const card = liteShellEl('div', 'sillydroid-lite-shell-card sillydroid-lite-shell-form-card');
+
+    // 字体选择
+    const fontField = liteShellEl('div', 'sillydroid-lite-shell-field');
+    fontField.appendChild(liteShellEl('label', 'sillydroid-lite-shell-field-label', '字体'));
+    const fontRow = liteShellEl('div', 'sillydroid-lite-shell-segmented');
+    const fontButtons = {};
+    for (const [key, label] of [['system', '系统'], ['serif', '衬线'], ['mono', '等宽']]) {
+        const btn = liteShellEl('button', 'sillydroid-lite-shell-segmented-btn', label);
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+            saveChatDisplaySettings({ font: key });
+            syncFontButtons();
+        });
+        fontButtons[key] = btn;
+        fontRow.appendChild(btn);
+    }
+    function syncFontButtons() {
+        const current = getChatDisplaySettings().font;
+        for (const [key, btn] of Object.entries(fontButtons)) {
+            btn.classList.toggle('is-active', key === current);
+        }
+    }
+    syncFontButtons();
+    fontField.appendChild(fontRow);
+    card.appendChild(fontField);
+
+    // 滑杆项
+    const sliders = [
+        ['size', '字号', 13, 20, 0.5, v => `${v}px`],
+        ['lineHeight', '行距', 1.2, 1.9, 0.05, v => Number(v).toFixed(2)],
+        ['gap', '消息间距', 2, 20, 1, v => `${v}px`],
+        ['padding', '气泡内边距', 6, 18, 1, v => `${v}px`],
+    ];
+    const sliderInputs = {};
+    for (const [key, label, min, max, step, format] of sliders) {
+        const field = liteShellEl('div', 'sillydroid-lite-shell-field');
+        const head = liteShellEl('div', 'sillydroid-lite-shell-field-head');
+        head.appendChild(liteShellEl('label', 'sillydroid-lite-shell-field-label', label));
+        const value = liteShellEl('span', 'sillydroid-lite-shell-field-value', format(getChatDisplaySettings()[key]));
+        head.appendChild(value);
+        field.appendChild(head);
+        const input = document.createElement('input');
+        input.type = 'range';
+        input.className = 'sillydroid-lite-shell-range';
+        input.min = String(min); input.max = String(max); input.step = String(step);
+        input.value = String(getChatDisplaySettings()[key]);
+        input.addEventListener('input', () => {
+            const v = Number(input.value);
+            value.textContent = format(v);
+            saveChatDisplaySettings({ [key]: v });
+        });
+        sliderInputs[key] = { input, value, format };
+        field.appendChild(input);
+        card.appendChild(field);
+    }
+    page.appendChild(card);
+
+    const reset = liteShellEl('button', 'sillydroid-lite-shell-secondary-btn', '恢复默认');
+    reset.type = 'button';
+    reset.addEventListener('click', () => {
+        saveExtensionSetting('chatDisplay', { ...xzChatDisplayDefaults });
+        applyChatDisplaySettings();
+        syncFontButtons();
+        for (const [key, { input, value, format }] of Object.entries(sliderInputs)) {
+            input.value = String(xzChatDisplayDefaults[key]);
+            value.textContent = format(xzChatDisplayDefaults[key]);
+        }
+    });
+    page.appendChild(reset);
+    return page;
+}
+
 function buildLiteShell() {
     const root = document.getElementById(liteShellRootId);
     if (!(root instanceof HTMLElement) || root.dataset.built === '1') return;
@@ -772,6 +890,7 @@ function buildLiteShell() {
     root.appendChild(buildLiteShellCharactersPage());
     root.appendChild(buildLiteShellApiPage());
     root.appendChild(buildLiteShellMorePage());
+    root.appendChild(buildLiteShellChatDisplayPage());
 
     const nav = liteShellEl('nav', 'sillydroid-lite-shell-nav');
     const navItems = [
@@ -855,7 +974,7 @@ function showLiteShell(page = 'home') {
         el.classList.toggle('is-active', el.dataset.page === page);
     });
     root.querySelectorAll('.sillydroid-lite-shell-nav-item').forEach(el => {
-        el.classList.toggle('is-active', el.dataset.nav === page);
+        el.classList.toggle('is-active', el.dataset.nav === (page === 'chatdisplay' ? 'more' : page));
     });
     if (page === 'home') {
         renderLiteShellHomeList();
@@ -1084,6 +1203,7 @@ function observeLiteShellDrawers() {
 
 // ── 启动：框架已在 index.html 里，脚本一到就显示首页，不等扩展激活 ──
 function xzBoot() {
+    applyChatDisplaySettings();
     initLiteShell();
     // SillyTavern context / 事件总线就绪后再绑一次（init 内部防重复显示）
     let tries = 0;

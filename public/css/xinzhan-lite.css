@@ -1680,3 +1680,76 @@ html.xz-active #xz-app { height: 100dvh !important; }
         padding: 0 8px !important;
     }
 }
+
+/* ── 聊天显示设置页 + 变量应用 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #chat .mes {
+        margin-bottom: var(--xz-chat-gap, 8px) !important;
+        padding: var(--xz-chat-padding, 10px) calc(var(--xz-chat-padding, 10px) + 2px) !important;
+    }
+    html.xz-active #chat .mes_text {
+        font-size: var(--xz-chat-font-size, 15px) !important;
+        line-height: var(--xz-chat-line-height, 1.45) !important;
+        font-family: var(--xz-chat-font-family, inherit) !important;
+    }
+    html.xz-active .sillydroid-lite-shell-back-btn {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: none; border: 0; padding: 2px 0 8px;
+        color: #ff8a3d; font-size: 15px; cursor: pointer;
+    }
+    html.xz-active .sillydroid-lite-shell-chat-preview {
+        display: flex; flex-direction: column;
+        gap: var(--xz-chat-gap, 8px);
+        margin-bottom: 12px;
+    }
+    html.xz-active .sillydroid-lite-shell-preview-bubble {
+        align-self: flex-start; max-width: 88%;
+        background: #1d212b; border: 1px solid #2b303d; border-radius: 16px;
+        padding: var(--xz-chat-padding, 10px) calc(var(--xz-chat-padding, 10px) + 2px);
+        font-size: var(--xz-chat-font-size, 15px);
+        line-height: var(--xz-chat-line-height, 1.45);
+        font-family: var(--xz-chat-font-family, inherit);
+        color: #f2f3f5;
+    }
+    html.xz-active .sillydroid-lite-shell-preview-bubble.is-user {
+        align-self: flex-end;
+        background: rgba(255, 138, 61, 0.18);
+        border-color: rgba(255, 138, 61, 0.45);
+    }
+    html.xz-active .sillydroid-lite-shell-segmented {
+        display: flex; gap: 6px;
+    }
+    html.xz-active .sillydroid-lite-shell-segmented-btn {
+        flex: 1; min-height: 42px; border-radius: 12px; cursor: pointer;
+        background: #171a21; color: #9aa3b2;
+        border: 1px solid #2b303d; font-size: 15px;
+    }
+    html.xz-active .sillydroid-lite-shell-segmented-btn.is-active {
+        background: rgba(255, 138, 61, 0.18);
+        border-color: #ff8a3d; color: #f2f3f5; font-weight: 700;
+    }
+    html.xz-active .sillydroid-lite-shell-field-head {
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    html.xz-active .sillydroid-lite-shell-field-value {
+        color: #ff8a3d; font-size: 14px; font-weight: 700;
+    }
+    html.xz-active .sillydroid-lite-shell-range {
+        width: 100%; height: 36px; accent-color: #ff8a3d;
+    }
+}
+@media screen and (max-width: 800px) {
+    html.xz-active .sillydroid-lite-shell-range {
+        -webkit-appearance: none; appearance: none;
+        background: transparent !important; border: 0 !important;
+        padding: 0 !important; min-height: 0 !important;
+    }
+    html.xz-active .sillydroid-lite-shell-range::-webkit-slider-runnable-track {
+        height: 6px; border-radius: 999px; background: #2b303d;
+    }
+    html.xz-active .sillydroid-lite-shell-range::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 24px; height: 24px; margin-top: -9px;
+        border-radius: 50%; background: #ff8a3d; border: 0;
+    }
+}
