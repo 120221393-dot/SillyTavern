@@ -1657,7 +1657,103 @@ function xzLabelIcons(root = document) {
     });
 }
 
+// 面板整理第二批：空状态引导 / 预设分组说明 / 扩展状态简介
+function xzBatch2Panels() {
+    const guide = (anchor, key, text) => {
+        if (!(anchor instanceof HTMLElement) || document.querySelector(`[data-xz-guide="${key}"]`)) return;
+        const el = document.createElement('div');
+        el.className = 'xz-empty-guide'; el.dataset.xzGuide = key; el.textContent = text;
+        anchor.after(el);
+    };
+    // 世界书为空
+    const worldSelect = document.getElementById('world_editor_select');
+    if (worldSelect && worldSelect.options.length <= 2) {
+        guide(document.getElementById('world_info')?.closest('.flex-container') || worldSelect.parentElement,
+            'world', '还没有世界书。世界书是设定集：点上方 Create 新建，或点导入按钮导入现成的世界书文件，聊天时会自动按触发词带入设定。');
+    }
+    // 角色卡为空
+    const charBlock = document.getElementById('rm_print_characters_block');
+    if (charBlock && !charBlock.querySelector('.character_select')) {
+        guide(charBlock, 'characters', '还没有角色卡。点导入按钮导入角色卡文件（PNG/JSON），或新建一个角色，之后就能开始聊天了。');
+    }
+    // 后端插件为空
+    const pligninList = document.getElementById('server_plignins_list');
+    if (pligninList && pligninList.children.length === 0) {
+        guide(pligninList, 'plignins', '还没有后端插件。后端插件在服务器端运行，一般新手不用装；需要时把插件仓库地址填到上方安装即可。');
+    }
+    // 预设：分组标题 + 中文小字说明
+    const notes = {
+        max_context: '上下文长度：一次能记住多少对话，越大越费额度',
+        amount_gen: '单次回复最长长度',
+        temp_openai: '温度：越高越天马行空，越低越稳，一般 0.7–1.0',
+        freq_pen_openai: '重复惩罚：减少重复用词，一般不用改',
+        pres_pen_openai: '存在惩罚：鼓励聊新话题，一般不用改',
+        top_p_openai: '采样范围，一般不用改',
+        top_k_openai: '采样候选数，一般不用改',
+        min_p_openai: '最小概率采样，一般不用改',
+    };
+    for (const [id, text] of Object.entries(notes)) {
+        const input = document.getElementById(id);
+        const block = input?.closest('.range-block') || input?.parentElement?.parentElement;
+        if (block instanceof HTMLElement && !block.querySelector(':scope > .xz-param-note')) {
+            const note = document.createElement('div');
+            note.className = 'xz-param-note'; note.textContent = text;
+            block.appendChild(note);
+        }
+    }
+    const groupHead = (id, key, text) => {
+        const input = document.getElementById(id);
+        const block = input?.closest('.range-block') || input?.parentElement?.parentElement;
+        if (block instanceof HTMLElement && !document.querySelector(`[data-xz-group="${key}"]`)) {
+            const head = document.createElement('div');
+            head.className = 'xz-group-head'; head.dataset.xzGroup = key; head.textContent = text;
+            block.before(head);
+        }
+    };
+    groupHead('max_context', 'preset-basic', '基础');
+    groupHead('temp_openai', 'preset-sampling', '采样（一般不用改）');
+    // 扩展条目：启用状态 + 简介
+    const extDesc = [
+        [/expression/i, '角色表情：按情绪换立绘表情'],
+        [/image generation|stable/i, '生图：聊天中生成图片'],
+        [/tts|speech/i, '语音朗读回复'],
+        [/quick reply/i, '快捷回复按钮'],
+        [/translat/i, '聊天翻译'],
+        [/caption/i, '图片识别说明'],
+        [/summar/i, '自动总结长对话'],
+        [/memory/i, '长期记忆'],
+        [/regex/i, '正则替换文本'],
+        [/vector/i, '向量记忆检索'],
+        [/download/i, '下载扩展与素材'],
+        [/prompt template/i, '图片提示词模板'],
+    ];
+    document.querySelectorAll('#extensions_settings .inline-drawer').forEach((drawer) => {
+        const header = drawer.querySelector('.inline-drawer-header');
+        if (!(header instanceof HTMLElement) || header.dataset.xzExtDone) return;
+        header.dataset.xzExtDone = '1';
+        const title = header.textContent.trim();
+        const toggle = drawer.querySelector('input[type="checkbox"]');
+        const chip = document.createElement('span');
+        chip.className = 'xz-ext-chip';
+        const sync = () => {
+            const on = toggle ? toggle.checked : null;
+            chip.textContent = on === null ? '内置' : (on ? '已启用' : '未启用');
+            chip.classList.toggle('is-on', on === true);
+        };
+        sync();
+        toggle?.addEventListener('change', sync);
+        header.appendChild(chip);
+        const desc = extDesc.find(([re]) => re.test(title))?.[1];
+        if (desc) {
+            const sub = document.createElement('div');
+            sub.className = 'xz-ext-desc'; sub.textContent = desc;
+            header.after(sub);
+        }
+    });
+}
+
 function xzTidyPanels() {
+    xzBatch2Panels();
     xzLabelIcons();
     // 格式化面板模板代码区加说明：那串 {{...}} 是提示词模板，不是乱码
     const storyString = document.getElementById('story_string_textarea')
@@ -1696,7 +1792,7 @@ function xzBoot() {
     let xzLabelTimer = null;
     new MutationObserver(() => {
         window.clearTimeout(xzLabelTimer);
-        xzLabelTimer = window.setTimeout(() => xzLabelIcons(), 600);
+        xzLabelTimer = window.setTimeout(() => xzTidyPanels(), 600);
     }).observe(document.body, { childList: true, subtree: true });
     applyChatDisplaySettings();
     initLiteShell();

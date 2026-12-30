@@ -2349,3 +2349,13 @@ html.xz-active #xz-app { height: 100dvh !important; }
         flex: 1 1 0; min-height: 48px;
     }
 }
+@media screen and (max-width: 800px) {
+    .xz-empty-guide { margin:10px 0; padding:14px; border:1px dashed #3a4152; border-radius:14px; color:#c8cedb; font-size:13px; line-height:1.6; background:#14171e; }
+    .xz-param-note { width:100%; color:#8b93a5; font-size:11px; line-height:1.5; padding:2px 4px 4px; }
+    .xz-group-head { margin:14px 2px 6px; color:#ff8a3d; font-size:13px; font-weight:700; }
+    .xz-ext-chip { margin-left:8px; padding:2px 8px; border-radius:999px; font-size:11px; background:#262b36; color:#9aa3b2; white-space:nowrap; }
+    .xz-ext-chip.is-on { background:#173d26; color:#5fd68a; }
+    .xz-ext-desc { padding:0 14px 8px; color:#8b93a5; font-size:12px; }
+    /* 主题页顶部两行防挤压 */
+    html.xz-active #user-settings-block .flex-container { flex-wrap:wrap !important; row-gap:8px; }
+}
