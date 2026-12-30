@@ -4348,5 +4348,17 @@
     "unnamed argument value wrapped into an array": "包装进数组的无名参数值",
     "updated label/title for when generation completes": "生成完成时更新的标签/标题",
     "with no other argument, removes all additional parameters of the source": "不带其他参数时，移除该来源的全部附加参数",
-    "with the name of the part (e.g.: description, personality, scenario, etc.)": "带上该部分的名称（例如：description、personality、scenario 等）"
+    "with the name of the part (e.g.: description, personality, scenario, etc.)": "带上该部分的名称（例如：description、personality、scenario 等）",
+    "Custom connection": "自定义连接",
+    "Settings Preset": "模型预设",
+    "Proxy Preset": "代理预设",
+    "Reasoning Template": "推理模板",
+    "Server URL": "服务器地址",
+    "OpenRouter Providers": "OpenRouter 供应商",
+    "Use System Prompt": "使用系统提示词",
+    "System Prompt Name": "系统提示词名称",
+    "Instruct Mode": "指令模式",
+    "Regex Preset": "正则预设",
+    "Secret": "密钥",
+    "<Empty>": "<空>"
 }

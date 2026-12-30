@@ -932,6 +932,8 @@ function buildLiteShell() {
         nav.appendChild(button);
     }
     nav.classList.add('xz-radial-nav');
+    nav.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    nav.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(nav);
 
     // 箭头折叠按钮固定一个位置（导航栏对齐左下角，箭头在导航栏右下边缘）：
@@ -1232,6 +1234,9 @@ function buildLiteShell() {
     navToggle.addEventListener('pointerup', endDrag);
     navToggle.addEventListener('pointercancel', endDrag);
     wakeNavToggle();
+    // 同顶栏：吉祥物在抽屉外，按下不能触发酒馆的抽屉自动关闭
+    navToggle.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    navToggle.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(navToggle);
     startMascotLife(navToggle);
     layoutRadialNav();
@@ -1507,6 +1512,8 @@ function buildLiteShellChatBar() {
     menu.appendChild(liteShellEl('i', 'fa-solid fa-ellipsis'));
     menu.addEventListener('click', () => showLiteShell('more'));
     bar.appendChild(menu);
+    bar.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    bar.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(bar);
 }
 
@@ -1549,6 +1556,10 @@ function buildLiteShellDrawerBar() {
     const title = liteShellEl('span', 'sillydroid-lite-shell-drawerbar-title', '');
     title.id = 'sillydroid-lite-shell-drawerbar-title';
     bar.appendChild(title);
+    // 酒馆 html 上的 touchstart/mousedown 会自动关闭抽屉；顶栏在抽屉外，
+    // 点标题区会误关面板露出空白聊天页，所以顶栏按下事件不往外冒泡。
+    bar.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    bar.addEventListener('mousedown', (e) => e.stopPropagation());
     document.body.appendChild(bar);
 }
 
@@ -1611,6 +1622,15 @@ function observeLiteShellDrawers() {
                 : 'chat';
             hideLiteShell();
             document.body.dataset.xzPage = 'panel';
+        } else if (!open && document.body.dataset.xzPage === 'panel') {
+            // 抽屉被任何路径关掉（酒馆点外部自动关等）都要落到明确页面，
+            // 不能停在 panel 状态露出空白聊天页。
+            if (['home', 'characters', 'api', 'more'].includes(liteShellDrawerReturn)) {
+                showLiteShell(liteShellDrawerReturn);
+            } else {
+                hideLiteShell();
+                document.body.dataset.xzPage = 'chat';
+            }
         }
         syncLiteShellChrome();
     });
@@ -1752,7 +1772,114 @@ function xzBatch2Panels() {
     });
 }
 
+// API 页重排：标签紧跟对应框，顺序 连接配置名→API类型→来源→地址→密钥→模型
+function xzApiPanel() {
+    const block = document.getElementById('rm_api_block');
+    if (!(block instanceof HTMLElement)) return;
+    // 1) 连接配置：标题后紧跟名称框，按钮在其下，整块成卡
+    const profiles = document.getElementById('connection_profiles');
+    const profileBlock = profiles?.closest('.wide100p');
+    if (profileBlock instanceof HTMLElement) {
+        profileBlock.classList.add('xz-api-section', 'xz-api-profile');
+        if (!profileBlock.querySelector('.xz-api-note')) {
+            const note = document.createElement('div');
+            note.className = 'xz-api-note';
+            note.textContent = '选一套已保存的连接，或点「新建」保存当前填写。模型预设在「模型设置（预设）」里单独选，两边互不联动。';
+            profileBlock.appendChild(note);
+        }
+    }
+    // ? 说明外链在 WebView 里会跳走/空白，拦下改气泡说明
+    block.querySelectorAll('.notes-link').forEach((link) => {
+        if (link.dataset.xzGuarded) return;
+        link.dataset.xzGuarded = '1';
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.xzMascotSay?.('连接配置就是把地址、密钥、模型存成一套，方便切换');
+        });
+    });
+    // 2) API 类型：标题改直白，聊天补全框紧跟其后
+    const titleApi = document.getElementById('title_api');
+    if (titleApi && titleApi.textContent.trim() === 'API') titleApi.textContent = 'API 类型';
+    document.getElementById('main-API-selector-block')?.classList.add('xz-api-section');
+    document.getElementById('openai_api')?.classList.add('xz-api-section');
+    // 3) 预设与连接解绑：默认关；用户在预设页手动打开后尊重其选择
+    try {
+        const bind = document.getElementById('bind_preset_to_connection');
+        if (bind instanceof HTMLInputElement) {
+            if (!bind.dataset.xzBindGuarded) {
+                bind.dataset.xzBindGuarded = '1';
+                bind.addEventListener('change', () => {
+                    try {
+                        if (bind.checked) localStorage.setItem('xz-preset-bind-user', '1');
+                        else localStorage.removeItem('xz-preset-bind-user');
+                    } catch {}
+                });
+            }
+            if (bind.checked && !localStorage.getItem('xz-preset-bind-user')) {
+                bind.checked = false;
+                bind.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        }
+    } catch {}
+    // 4) 可用模型排序：默认 / 名称 A-Z / 名称 Z-A，保留选中值，模型列表刷新后自动重排
+    const modelSelect = document.getElementById('model_custom_select');
+    const modelTitle = document.getElementById('custom_model_select_title');
+    if (!(modelSelect instanceof HTMLSelectElement) || !modelTitle) return;
+    const modes = [['default', '排序：默认'], ['asc', '排序：名称 A-Z'], ['desc', '排序：名称 Z-A']];
+    let mode = 'default';
+    try { mode = localStorage.getItem('xz-model-sort') || 'default'; } catch {}
+    if (!modes.some(([m]) => m === mode)) mode = 'default';
+    const origOrder = new WeakMap();
+    const applySort = () => {
+        for (const el of [modelSelect, document.getElementById('model_custom_select_fill')]) {
+            if (!el) continue;
+            const opts = [...el.options];
+            if (opts.length < 2) continue;
+            const values = opts.map(o => o.value);
+            if (!origOrder.has(el) || values.some(v => !origOrder.get(el).includes(v))) {
+                origOrder.set(el, values);
+            }
+            const selected = el instanceof HTMLSelectElement ? el.value : null;
+            const currentValues = opts.map(o => o.value);
+            const sorted = opts.slice().sort((a, b) => {
+                if (!a.value) return -1;
+                if (!b.value) return 1;
+                if (mode === 'asc') return a.textContent.localeCompare(b.textContent, undefined, { numeric: true });
+                if (mode === 'desc') return b.textContent.localeCompare(a.textContent, undefined, { numeric: true });
+                return origOrder.get(el).indexOf(a.value) - origOrder.get(el).indexOf(b.value);
+            });
+            if (sorted.every((o, i) => o.value === currentValues[i])) continue;
+            el.dataset.xzSorting = '1';
+            for (const o of sorted) el.appendChild(o);
+            if (selected !== null) el.value = selected;
+            window.setTimeout(() => delete el.dataset.xzSorting, 0);
+        }
+    };
+    let sortBtn = document.getElementById('xz-model-sort-btn');
+    if (!sortBtn) {
+        sortBtn = document.createElement('button');
+        sortBtn.type = 'button';
+        sortBtn.id = 'xz-model-sort-btn';
+        sortBtn.className = 'menu_button xz-model-sort';
+        modelTitle.after(sortBtn);
+        sortBtn.addEventListener('click', () => {
+            const idx = modes.findIndex(([m]) => m === mode);
+            mode = modes[(idx + 1) % modes.length][0];
+            try { localStorage.setItem('xz-model-sort', mode); } catch {}
+            sortBtn.textContent = modes.find(([m]) => m === mode)[1];
+            applySort();
+        });
+        // 连接后模型列表被原版重填时，按当前排序模式重排
+        new MutationObserver(() => {
+            if (!modelSelect.dataset.xzSorting && mode !== 'default') applySort();
+        }).observe(modelSelect, { childList: true });
+        if (mode !== 'default') applySort();
+    }
+    sortBtn.textContent = modes.find(([m]) => m === mode)[1];
+}
+
 function xzTidyPanels() {
+    xzApiPanel();
     xzBatch2Panels();
     xzLabelIcons();
     // 格式化面板模板代码区加说明：那串 {{...}} 是提示词模板，不是乱码

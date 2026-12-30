@@ -21,9 +21,12 @@ import { ConnectionManagerRequestService } from '../shared.js';
 import { formatReasoning } from '/scripts/reasoning.js';
 import { beginCustomConnectionTransition, captureCurrentCustomConnection, commitCustomConnection, connectChatCompletion, oai_settings, restoreCustomConnection, refreshCustomConnection, settingsToUpdate } from '../../openai.js';
 import { CUSTOM_CONNECTION_FIELDS, getCustomProvider, getProfileCustomConnection, resolveLegacyCustomConnection } from '../../custom-providers.js';
-import { getPresetManager } from '../../preset-manager.js';
 
 const CUSTOM_CONNECTION_COMMANDS = ['api', 'api-url', 'model', 'prompt-post-processing', 'additional-parameters', 'secret-id'];
+
+// 心栈 Lite：API 连接配置与模型预设完全独立。预设类命令不进连接配置：
+// 新建默认不勾、更新不记录、切换不应用，预设只在预设页自己选。
+const PRESET_LINKED_COMMANDS = ['preset', 'proxy', 'regex-preset'];
 
 const MODULE_NAME = 'connection-manager';
 const NONE = '<None>';
@@ -214,7 +217,7 @@ async function readProfileFromCommands(mode, profile, cleanUp = false) {
     const atomic = Object.hasOwn(profile, 'custom-connection') || custom && !CUSTOM_CONNECTION_COMMANDS.some(command => excludeList.includes(command));
     for (const command of commands) {
         try {
-            if (excludeList.includes(command)) {
+            if (excludeList.includes(command) || PRESET_LINKED_COMMANDS.includes(command)) {
                 continue;
             }
 
@@ -278,13 +281,20 @@ async function createConnectionProfile(forceName = null) {
     const profile = {
         id,
         mode,
-        exclude: [],
+        exclude: [...PRESET_LINKED_COMMANDS],
     };
 
     await readProfileFromCommands(mode, profile);
 
     const profileForDisplay = makeFancyProfile(profile);
     const template = $(await renderExtensionTemplateAsync(MODULE_NAME, 'profile', { profile: profileForDisplay }));
+    // 预设项默认不勾选（与连接配置独立，见 PRESET_LINKED_COMMANDS）
+    template.find('input[name="exclude"]').each(function () {
+        const keyName = Object.entries(FANCY_NAMES).find(x => x[1] === String($(this).val()))?.[0];
+        if (keyName && PRESET_LINKED_COMMANDS.includes(keyName)) {
+            $(this).prop('checked', false);
+        }
+    });
     template.find('input[name="exclude"]').on('input', function () {
         const fancyName = String($(this).val());
         const keyName = Object.entries(FANCY_NAMES).find(x => x[1] === fancyName)?.[0];
@@ -306,7 +316,7 @@ async function createConnectionProfile(forceName = null) {
         }
     });
     const isNameTaken = (n) => extension_settings.connectionManager.profiles.some(p => p.name === n);
-    const suggestedName = getUniqueName(collapseSpaces(`${profile.api ?? ''} ${profile.model ?? ''} - ${profile.preset ?? ''}`), isNameTaken);
+    const suggestedName = getUniqueName(collapseSpaces(`${profile.api ?? ''} ${profile.model ?? ''}`), isNameTaken);
     let name = forceName ?? await callGenericPopup(template, POPUP_TYPE.INPUT, suggestedName);
     // If it's cancelled, it will be false
     if (!name) {
@@ -371,6 +381,7 @@ async function deleteConnectionProfile() {
  */
 function makeFancyProfile(profile) {
     return Object.entries(FANCY_NAMES).reduce((acc, [key, value]) => {
+        if (PRESET_LINKED_COMMANDS.includes(key)) return acc;
         if (Object.hasOwn(profile, 'custom-connection') && CUSTOM_CONNECTION_COMMANDS.includes(key)) return acc;
         if (key === 'custom-connection' && profile[key]) {
             let snapshot;
@@ -381,7 +392,7 @@ function makeFancyProfile(profile) {
         const allowEmpty = ALLOW_EMPTY.includes(key);
         if (!profile[key]) {
             if (profile[key] === '' && allowEmpty) {
-                acc[value] = EMPTY;
+                acc[value] = t`<Empty>`;
             }
             return acc;
         }
@@ -427,7 +438,7 @@ async function applyConnectionProfile(profile, isCurrent, qualifyConnection) {
     const previousMainApi = main_api;
     const previousProviderId = previous.custom_provider_state?.active?.provider?.id ?? null;
     const previousApi = await SlashCommandParser.commands.api.callback(getNamedArguments(), '');
-    const preset = getPresetManager('openai')?.getCompletionPresetByName(profile.preset) ?? {};
+    const preset = {}; // 预设与连接独立：切换连接不读、不改预设
     const changesLegacyRoot = profile['api-url'] !== undefined && profile['api-url'] !== oai_settings.custom_url || oai_settings.bind_preset_to_connection && CUSTOM_CONNECTION_FIELDS.some(field => field !== 'custom_model' && preset[field] !== undefined && preset[field] !== oai_settings[field]);
     const legacy = snapshot === undefined && (profile.api === 'custom' || !profile.api && oai_settings.chat_completion_source === 'custom' && changesLegacyRoot) ? resolveLegacyCustomConnection(oai_settings, profile, preset) : undefined;
     const resolvedCustomConnection = snapshot ?? legacy;
@@ -461,6 +472,7 @@ async function applyConnectionProfile(profile, isCurrent, qualifyConnection) {
     try {
         if (resolvedCustomConnection) await SlashCommandParser.commands.api.callback(getNamedArguments(), 'custom');
         for (const command of commands) {
+            if (PRESET_LINKED_COMMANDS.includes(command)) continue;
             if ((snapshot !== undefined || resolvedCustomConnection) && CUSTOM_CONNECTION_COMMANDS.includes(command)) continue;
             // Profiles saved before the fix may hold the getter's "none" instead of an empty value.
             const argument = command === 'prompt-post-processing' && profile[command] === 'none' ? '' : profile[command];
@@ -510,6 +522,11 @@ async function applyConnectionProfile(profile, isCurrent, qualifyConnection) {
  */
 async function updateConnectionProfile(profile) {
     profile.mode = main_api === 'openai' ? 'cc' : 'tc';
+    if (!Array.isArray(profile.exclude)) profile.exclude = [];
+    for (const command of PRESET_LINKED_COMMANDS) {
+        if (!profile.exclude.includes(command)) profile.exclude.push(command);
+        delete profile[command];
+    }
     await readProfileFromCommands(profile.mode, profile, true);
 }
 
@@ -550,7 +567,7 @@ async function renderDetailsContent(detailsContent) {
         const profileForDisplay = makeFancyProfile(profile);
         const templateParams = { profile: profileForDisplay };
         if (Array.isArray(profile.exclude) && profile.exclude.length > 0) {
-            templateParams.omitted = profile.exclude.map(e => FANCY_NAMES[e]).join(', ');
+            templateParams.omitted = profile.exclude.filter(e => !PRESET_LINKED_COMMANDS.includes(e)).map(e => FANCY_NAMES[e]).join(', ');
         }
         const template = await renderExtensionTemplateAsync(MODULE_NAME, 'view', templateParams);
         detailsContent.innerHTML = template;
@@ -909,7 +926,8 @@ export async function init() {
 
         let saveChanges = false;
         const sortByViewOrder = (a, b) => Object.keys(FANCY_NAMES).indexOf(a) - Object.keys(FANCY_NAMES).indexOf(b);
-        const commands = Object.hasOwn(profile, 'custom-connection') ? ['custom-connection', ...CC_COMMANDS.filter(command => !CUSTOM_CONNECTION_COMMANDS.includes(command))] : profile.mode === 'cc' ? CC_COMMANDS : TC_COMMANDS;
+        const commands = (Object.hasOwn(profile, 'custom-connection') ? ['custom-connection', ...CC_COMMANDS.filter(command => !CUSTOM_CONNECTION_COMMANDS.includes(command))] : profile.mode === 'cc' ? CC_COMMANDS : TC_COMMANDS)
+            .filter(command => !PRESET_LINKED_COMMANDS.includes(command));
         const settings = commands.slice().sort(sortByViewOrder).reduce((acc, command) => {
             const fancyName = FANCY_NAMES[command];
             acc[fancyName] = !profile.exclude.includes(command);
@@ -942,9 +960,12 @@ export async function init() {
             return;
         }
 
-        const newExcludeList = template.find('input[name="exclude"]:not(:checked)').map(function () {
-            return Object.entries(FANCY_NAMES).find(x => x[1] === String($(this).val()))?.[0];
-        }).get();
+        const newExcludeList = [...new Set([
+            ...template.find('input[name="exclude"]:not(:checked)').map(function () {
+                return Object.entries(FANCY_NAMES).find(x => x[1] === String($(this).val()))?.[0];
+            }).get(),
+            ...PRESET_LINKED_COMMANDS,
+        ])];
 
         const oldProfile = structuredClone(profile);
         if (newExcludeList.length !== profile.exclude.length || !newExcludeList.every(e => profile.exclude.includes(e))) {

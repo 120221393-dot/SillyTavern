@@ -2359,3 +2359,27 @@ html.xz-active #xz-app { height: 100dvh !important; }
     /* 主题页顶部两行防挤压 */
     html.xz-active #user-settings-block .flex-container { flex-wrap:wrap !important; row-gap:8px; }
 }
+
+/* ── API 页重排 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block .xz-api-profile {
+        background: #171a21 !important; border: 1px solid #2b303d; border-radius: 16px;
+        padding: 12px !important; margin-bottom: 14px; box-sizing: border-box;
+    }
+    html.xz-active #rm_api_block .xz-api-profile h3 { margin: 0 0 8px !important; }
+    html.xz-active #rm_api_block .xz-api-note {
+        margin-top: 10px; color: #8b93a5; font-size: 12px; line-height: 1.6;
+    }
+    html.xz-active #rm_api_block #title_api { margin: 4px 2px 8px !important; }
+    html.xz-active #rm_api_block #main_api,
+    html.xz-active #rm_api_block #chat_completion_source { width: 100% !important; }
+    html.xz-active #rm_api_block #custom_model_select_title { display: inline-block; vertical-align: middle; }
+    html.xz-active #xz-model-sort-btn {
+        display: inline-flex !important; align-items: center; min-height: 34px !important;
+        margin: 0 0 6px 10px; padding: 4px 12px !important; font-size: 13px !important;
+        border-radius: 999px !important; vertical-align: middle;
+    }
+    html.xz-active #rm_api_block #model_custom_select { width: 100% !important; }
+    /* 顶栏标题不吃点击，只有返回按钮可点 */
+    html.xz-active .sillydroid-lite-shell-drawerbar-title { pointer-events: none; }
+}
