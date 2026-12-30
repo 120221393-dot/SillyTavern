@@ -1102,7 +1102,7 @@ function buildLiteShell() {
     };
     const mascotPhysRelease = () => mascotPhysKick(1, 1, 0);
     let dragState = null;
-    navToggle.addEventListener('pointerdown', (event) => {
+    navToggle.addEventListener('pointerdown', (event) => { window.clearTimeout(navToggle.__xzDockTimer);
         const rect = navToggle.getBoundingClientRect();
         dragState = {
             startX: event.clientX, startY: event.clientY,
@@ -1169,10 +1169,16 @@ function buildLiteShell() {
             const dockLeft = dragFinalX <= 2;
             const dockRight = dragFinalX >= window.innerWidth - rect.width - 2;
             if (dockLeft || dockRight) {
-                const hiddenX = dockLeft ? -rect.width * 0.55 : window.innerWidth - rect.width * 0.45;
-                navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
-                navToggle.dataset.xzDocked = dockLeft ? 'left' : 'right';
-                showMascotBubble('我躲这儿啦');
+                // 手动拖到最边上，停一会儿才躲进去
+                const side = dockLeft ? 'left' : 'right';
+                window.clearTimeout(navToggle.__xzDockTimer);
+                navToggle.__xzDockTimer = window.setTimeout(() => {
+                    const r2 = navToggle.getBoundingClientRect();
+                    const hiddenX = side === 'left' ? -r2.width * 0.55 : window.innerWidth - r2.width * 0.45;
+                    navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
+                    navToggle.dataset.xzDocked = side;
+                    showMascotBubble('我躲这儿啦');
+                }, 2500);
             } else {
                 delete navToggle.dataset.xzDocked;
             }
