@@ -915,9 +915,17 @@ function buildLiteShell() {
     const navToggle = liteShellEl('button', 'sillydroid-lite-shell-nav-toggle');
     navToggle.type = 'button';
     navToggle.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    let navToggleIdleTimer = null;
+    const wakeNavToggle = () => {
+        navToggle.classList.remove('is-idle');
+        window.clearTimeout(navToggleIdleTimer);
+        navToggleIdleTimer = window.setTimeout(() => navToggle.classList.add('is-idle'), 3000);
+    };
     navToggle.addEventListener('click', () => {
         setLiteShellNavCollapsed(getExtensionSettings().liteShellNavCollapsed !== true);
+        wakeNavToggle();
     });
+    wakeNavToggle();
     root.appendChild(navToggle);
     const navCollapsed = getExtensionSettings().liteShellNavCollapsed === true;
     root.classList.toggle('is-nav-collapsed', navCollapsed);
