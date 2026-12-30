@@ -982,6 +982,19 @@ function buildLiteShell() {
         mascotBubbleTimer = window.setTimeout(() => { mascotBubble.classList.remove('is-show'); mascotBubble.textContent=''; }, 2600);
     };
     window.xzMascotSay = showMascotBubble;
+    // 多密钥池切换提示：读响应头气泡告知
+    if (!window.__xzFetchHooked) {
+        window.__xzFetchHooked = true;
+        const origFetch = window.fetch.bind(window);
+        window.fetch = async (...args) => {
+            const res = await origFetch(...args);
+            try {
+                const notice = res.headers?.get?.('x-xz-key-notice');
+                if (notice) showMascotBubble(decodeURIComponent(notice));
+            } catch {}
+            return res;
+        };
+    }
     // 系统提示走气泡：短的直接说，长的只说概要，点气泡展开全文卡片
     let xzLastNotice = '';
     const xzShowNoticeCard = () => {
@@ -1598,7 +1611,43 @@ function observeLiteShellDrawers() {
 // ── 对话补全预设页分类折叠（与主版同步）──
 
 // ── 启动：框架已在 index.html 里，脚本一到就显示首页，不等扩展激活 ──
+const XZ_ICON_LABELS = {
+    'fa-plus': '新建', 'fa-trash': '删除', 'fa-trash-can': '删除', 'fa-pen': '编辑', 'fa-pencil': '编辑',
+    'fa-copy': '复制', 'fa-download': '下载', 'fa-upload': '上传', 'fa-file-import': '导入', 'fa-file-export': '导出',
+    'fa-rotate': '刷新', 'fa-rotate-right': '重生', 'fa-arrows-rotate': '刷新', 'fa-gear': '设置', 'fa-sliders': '设置',
+    'fa-magnifying-glass': '搜索', 'fa-eye': '查看', 'fa-eye-slash': '隐藏', 'fa-star': '收藏', 'fa-heart': '喜欢',
+    'fa-check': '确定', 'fa-xmark': '关闭', 'fa-arrow-left': '返回', 'fa-arrow-right': '前进', 'fa-chevron-down': '展开',
+    'fa-chevron-up': '收起', 'fa-play': '开始', 'fa-stop': '停止', 'fa-paper-plane': '发送', 'fa-message': '消息',
+    'fa-user': '身份', 'fa-users': '群聊', 'fa-book': '世界书', 'fa-book-atlas': '世界书', 'fa-puzzle-piece': '扩展',
+    'fa-plug': '连接', 'fa-key': '密钥', 'fa-image': '图片', 'fa-images': '背景', 'fa-palette': '主题',
+    'fa-font': '格式', 'fa-language': '语言', 'fa-volume-high': '语音', 'fa-microphone': '录音', 'fa-wand-magic-sparkles': '魔法',
+    'fa-circle-info': '说明', 'fa-triangle-exclamation': '警告', 'fa-lock': '锁定', 'fa-unlock': '解锁',
+    'fa-save': '保存', 'fa-floppy-disk': '保存', 'fa-folder-open': '打开', 'fa-ellipsis': '更多', 'fa-ellipsis-vertical': '更多',
+    'fa-bars': '菜单', 'fa-list': '列表', 'fa-table-cells-large': '网格', 'fa-sort': '排序', 'fa-filter': '筛选',
+    'fa-arrow-up': '上移', 'fa-arrow-down': '下移', 'fa-clone': '克隆', 'fa-link': '链接', 'fa-qrcode': '二维码',
+    'fa-power-off': '开关', 'fa-bolt': '快捷', 'fa-clock': '历史', 'fa-tag': '标签', 'fa-tags': '标签',
+};
+function xzLabelIcons(root = document) {
+    root.querySelectorAll('button, .menu_button, .drawer-icon, [role="button"]').forEach((btn) => {
+        if (btn.dataset.xzLabeled || btn.closest('#xz-app')) return;
+        const icon = btn.querySelector('i.fa-solid, i.fa-regular, i.fa-brands');
+        if (!icon) return;
+        if (btn.textContent.trim().length > 1) return;
+        const cls = [...icon.classList].find(c => XZ_ICON_LABELS[c]);
+        const title = (btn.title || btn.getAttribute('aria-label') || '').trim();
+        const label = cls ? XZ_ICON_LABELS[cls] : (/[\u4e00-\u9fff]/.test(title) ? title.slice(0, 4) : '');
+        if (!label) return;
+        btn.dataset.xzLabeled = '1';
+        btn.classList.add('xz-icon-labeled');
+        const span = document.createElement('span');
+        span.className = 'xz-icon-label';
+        span.textContent = label;
+        btn.appendChild(span);
+    });
+}
+
 function xzTidyPanels() {
+    xzLabelIcons();
     // 格式化面板模板代码区加说明：那串 {{...}} 是提示词模板，不是乱码
     const storyString = document.getElementById('story_string_textarea')
         || document.querySelector('#advanced-formatting-button textarea');
@@ -1633,6 +1682,11 @@ function xzTidyPanels() {
 
 function xzBoot() {
     xzTidyPanels();
+    let xzLabelTimer = null;
+    new MutationObserver(() => {
+        window.clearTimeout(xzLabelTimer);
+        xzLabelTimer = window.setTimeout(() => xzLabelIcons(), 600);
+    }).observe(document.body, { childList: true, subtree: true });
     applyChatDisplaySettings();
     initLiteShell();
     // SillyTavern context / 事件总线就绪后再绑一次（init 内部防重复显示）

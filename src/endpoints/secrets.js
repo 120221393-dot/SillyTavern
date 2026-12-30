@@ -299,6 +299,24 @@ export class SecretManager {
         return '';
     }
 
+    /** Lists all secrets for a key (for the Lite key pool). */
+    listSecrets(key) {
+        if (!fs.existsSync(this.filePath)) return [];
+        const arr = this._readSecretsFile()[key];
+        return Array.isArray(arr) ? arr : [];
+    }
+
+    /** Marks a secret disabled/enabled for the Lite key pool without touching active. */
+    setSecretDisabled(key, id, disabled) {
+        const secrets = this._readSecretsFile();
+        const arr = secrets[key];
+        if (!Array.isArray(arr)) return;
+        const target = arr.find(s => s.id === id);
+        if (!target) return;
+        target.xzDisabled = !!disabled;
+        this._writeSecretsFile(secrets);
+    }
+
     /**
      * Activates a specific secret by ID for a given key
      * @param {string} key Secret key to rotate

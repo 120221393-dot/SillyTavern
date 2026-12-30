@@ -6,6 +6,7 @@ import express from 'express';
 import fetch from 'node-fetch';
 import urlJoin from 'url-join';
 import { CustomAuthError, redactCustomKey, resolveCustomAuth } from '../../custom-auth.js';
+import { listPoolKeys, orderedPoolKeys, disablePoolKey, recordModelKeys, isKeyFailure, groupLabel } from '../../key-pool.js';
 import { applyAdditionalBodyParameters, getAdditionalHeaders, getAdditionalParameters } from '../../additional-parameters.js';
 
 import {
@@ -2113,6 +2114,39 @@ router.post('/status', async function (request, statusResponse) {
             return statusResponse.status(400).send({ error: true });
         }
 
+        // 心栈 Lite 多密钥池：每个密钥各拉模型，合并去重
+        if (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.CUSTOM && !customAuth) {
+            const pool = listPoolKeys(request.user.directories);
+            if (pool.length >= 2) {
+                const merged = new Map();
+                const notices = [];
+                for (const k of pool) {
+                    try {
+                        const r = await fetch(new URL(urlJoin(apiUrl, '/models')), {
+                            method: 'GET',
+                            headers: { Authorization: 'Bearer ' + k.value, ...headers },
+                        });
+                        if (!r.ok) {
+                            const t = await r.text();
+                            if (isKeyFailure(r.status, t)) {
+                                disablePoolKey(request.user.directories, k.id);
+                                notices.push(`${groupLabel(apiUrl)}组密钥${k.index}已失效，已停用`);
+                            }
+                            continue;
+                        }
+                        const d = await r.json();
+                        for (const m of (Array.isArray(d?.data) ? d.data : [])) {
+                            if (!m?.id) continue;
+                            recordModelKeys(apiUrl, m.id, k.id);
+                            if (!merged.has(m.id)) merged.set(m.id, m);
+                        }
+                    } catch (e) { console.warn('key pool models fetch failed', k.index, e.message); }
+                }
+                if (notices.length) statusResponse.set('X-Xz-Key-Notice', encodeURIComponent(notices.join('；')));
+                return statusResponse.send({ data: [...merged.values()], xz_notice: notices.join('；') || undefined });
+            }
+        }
+
         const modelsUrl = new URL(urlJoin(apiUrl, '/models'));
         Object.keys(queryParams).forEach(key => {
             modelsUrl.searchParams.append(key, queryParams[key]);
@@ -2747,7 +2781,39 @@ router.post('/generate', async function (request, response) {
 
         console.debug('Chat Completion request:', redactCustomKey(customAuth, requestBody));
 
-        const fetchResponse = await fetch(endpointUrl, config);
+        // 心栈 Lite 多密钥池：轮询调用，失效自动换下一个重试
+        let fetchResponse;
+        const poolKeys = (request.body.chat_completion_source === CHAT_COMPLETION_SOURCES.CUSTOM && !customAuth)
+            ? orderedPoolKeys(request.user.directories, apiUrl, request.body.model) : [];
+        if (poolKeys.length >= 2) {
+            const notices = [];
+            for (let i = 0; i < poolKeys.length; i++) {
+                const k = poolKeys[i];
+                const attemptConfig = { ...config, headers: { ...config.headers, Authorization: 'Bearer ' + k.value } };
+                fetchResponse = await fetch(endpointUrl, attemptConfig);
+                if (fetchResponse.ok) {
+                    if (notices.length) {
+                        notices.push(`已切换密钥${k.index}`);
+                        response.set('X-Xz-Key-Notice', encodeURIComponent(notices.join('，')));
+                    }
+                    break;
+                }
+                const errText = await fetchResponse.clone().text().catch(() => '');
+                if (isKeyFailure(fetchResponse.status, errText) && i < poolKeys.length - 1) {
+                    disablePoolKey(request.user.directories, k.id);
+                    notices.push(`${groupLabel(apiUrl)}组密钥${k.index}已失效或额度用尽`);
+                    continue;
+                }
+                if (isKeyFailure(fetchResponse.status, errText)) {
+                    disablePoolKey(request.user.directories, k.id);
+                    notices.push(`${groupLabel(apiUrl)}组密钥全失效了`);
+                    response.set('X-Xz-Key-Notice', encodeURIComponent(notices.join('，')));
+                }
+                break;
+            }
+        } else {
+            fetchResponse = await fetch(endpointUrl, config);
+        }
 
         if (request.body.stream) {
             console.info('Streaming request in progress');
