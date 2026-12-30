@@ -2231,3 +2231,28 @@ html.xz-active #xz-app { height: 100dvh !important; }
         margin: 16px 2px 7px !important;
     }
 }
+
+/* ── 手感去延迟：动画更短、拖动跟手、减阴影 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot img {
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+        transition: transform 0.08s ease-out;
+        will-change: transform;
+    }
+    html.xz-active .xz-mascot.is-dragging img {
+        transition: none;
+        filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.4));
+    }
+    html.xz-active .xz-mascot.xz-anim-squash img { animation-duration: 0.28s; }
+    html.xz-active .xz-mascot.xz-anim-jump img { animation-duration: 0.38s; }
+    html.xz-active .xz-mascot.xz-anim-wiggle img { animation-duration: 0.45s; }
+    html.xz-active .xz-mascot.xz-anim-hug img { animation-duration: 0.5s; }
+    html.xz-active .xz-radial-nav { transition: opacity 0.12s ease; }
+    html.xz-active .xz-radial-nav .sillydroid-lite-shell-nav-item {
+        transition: transform 0.2s cubic-bezier(0.2, 1.2, 0.4, 1), background 0.15s ease;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    }
+    body.xz-ring-dragging .xz-radial-nav .sillydroid-lite-shell-nav-item {
+        transition: none;
+    }
+}
