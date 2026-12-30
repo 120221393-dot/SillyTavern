@@ -82,6 +82,20 @@ function openTavernDrawer(drawerId) {
     return true;
 }
 
+function openApiPanel() {
+    // 原版 API 页为唯一入口；首次默认聊天补全 + 自定义（兼容 OpenAI），之后尊重用户选择（多密钥/多模式都在原版里）
+    try {
+        if (!localStorage.getItem('xz-api-defaulted')) {
+            const mainApi = document.getElementById('main_api');
+            if (mainApi) { mainApi.value = 'openai'; mainApi.dispatchEvent(new Event('change', { bubbles: true })); }
+            const src = document.getElementById('chat_completion_source');
+            if (src) { src.value = 'custom'; src.dispatchEvent(new Event('change', { bubbles: true })); }
+            localStorage.setItem('xz-api-defaulted', '1');
+        }
+    } catch {}
+    openTavernDrawer(liteShellDrawerTargets.api);
+}
+
 function openHostSettingsPanel() {
     if (!openTavernDrawer(liteShellDrawerTargets.extensions)) {
         return;
@@ -657,7 +671,7 @@ function buildLiteShellMorePage() {
 
     const groups = [
         ['开始聊天前', [
-            ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => showLiteShell('api')],
+            ['fa-plug', 'API 连接', '填密钥和接口地址，选模型来源', 'api key 密钥 接口 地址 自定义 openai custom 连接 模型来源 中转', () => openApiPanel()],
             ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', '预设 preset 温度 上下文 提示词 采样 top p 种子 流式', () => openTavernDrawer(liteShellDrawerTargets.preset)],
             ['fa-address-card', '角色卡', '导入、创建和管理角色', '角色 角色卡 character 导入 创建 人设', () => showLiteShell('characters')],
             ['fa-book-atlas', '世界书', '设定集与触发词', '世界书 lorebook world info 设定 触发词 条目', () => openTavernDrawer(liteShellDrawerTargets.world)],
@@ -883,7 +897,7 @@ function buildLiteShell() {
     const navItems = [
         ['home', 'fa-comments', '聊天', () => showLiteShell('home')],
         ['characters', 'fa-address-card', '角色', () => showLiteShell('characters')],
-        ['api', 'fa-plug', '连接', () => showLiteShell('api')],
+        ['api', 'fa-plug', '连接', () => openApiPanel()],
         ['more', 'fa-layer-group', '功能', () => showLiteShell('more')],
     ];
     const armNavAutoClose = () => {
