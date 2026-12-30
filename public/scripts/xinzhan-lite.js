@@ -1024,8 +1024,10 @@ function buildLiteShell() {
         const rect = navToggle.getBoundingClientRect();
         dragState = {
             startX: event.clientX, startY: event.clientY,
+            baseLeft: rect.left, baseTop: rect.top,
             offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
             moved: false, lastX: event.clientX, lastTime: performance.now(),
+            finalX: rect.left, finalY: rect.top,
         };
         navToggle.setPointerCapture(event.pointerId);
         // 按压反馈：朝触点倾斜 + 压扁
@@ -1041,26 +1043,33 @@ function buildLiteShell() {
         const dx = event.clientX - dragState.startX;
         const dy = event.clientY - dragState.startY;
         if (!dragState.moved && Math.hypot(dx, dy) < 7) return;
-        dragState.moved = true;
-        navToggle.classList.add('is-dragging');
-        document.body.classList.add('xz-ring-dragging');
-        const size = navToggle.getBoundingClientRect().width;
+        if (!dragState.moved) {
+            dragState.moved = true;
+            dragState.size = navToggle.getBoundingClientRect().width;
+            navToggle.classList.add('is-dragging');
+            document.body.classList.add('xz-ring-dragging');
+        }
+        const size = dragState.size;
         const x = Math.min(Math.max(event.clientX - dragState.offsetX, 0), window.innerWidth - size);
         const y = Math.min(Math.max(event.clientY - dragState.offsetY, 0), window.innerHeight - size * 1.15);
-        navToggle.style.setProperty('--xz-mascot-x', `${x}px`);
-        navToggle.style.setProperty('--xz-mascot-y', `${y}px`);
-        // 拖动反馈：按速度倾身
+        dragState.finalX = x;
+        dragState.finalY = y;
+        // transform 直跟手指（合成器层，不触发重排重绘），松手才落位
         const now = performance.now();
         const vx = (event.clientX - dragState.lastX) / Math.max(now - dragState.lastTime, 1);
         dragState.lastX = event.clientX;
         dragState.lastTime = now;
-        const lean = Math.max(-24, Math.min(24, vx * 26));
-        navToggle.style.setProperty('--xz-lean', `${lean}deg`);
-        layoutRadialNav();
+        const lean = Math.max(-18, Math.min(18, vx * 20));
+        navToggle.style.transform = `translate3d(${x - dragState.baseLeft}px, ${y - dragState.baseTop}px, 0) rotate(${lean}deg)`;
+        if (document.body.classList.contains('xz-nav-open')) {
+            layoutRadialNav();
+        }
     });
     const endDrag = (event) => {
         if (!dragState) return;
         const wasDrag = dragState.moved;
+        const dragFinalX = dragState.finalX;
+        const dragFinalY = dragState.finalY;
         dragState = null;
         navToggle.classList.remove('is-pressed', 'is-dragging');
         document.body.classList.remove('xz-ring-dragging');
@@ -1068,6 +1077,9 @@ function buildLiteShell() {
         navToggle.style.setProperty('--xz-tilt-x', '0deg');
         navToggle.style.setProperty('--xz-tilt-y', '0deg');
         if (wasDrag) {
+            navToggle.style.transform = '';
+            navToggle.style.setProperty('--xz-mascot-x', `${dragFinalX}px`);
+            navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
             const rect = navToggle.getBoundingClientRect();
             saveExtensionSetting('mascotPos', { x: Math.round(rect.left), y: Math.round(rect.top) });
             playMascotAnim('xz-anim-squash');
@@ -1449,6 +1461,16 @@ function observeLiteShellDrawers() {
 
 // ── 启动：框架已在 index.html 里，脚本一到就显示首页，不等扩展激活 ──
 function xzTidyPanels() {
+    // 格式化面板模板代码区加说明：那串 {{...}} 是提示词模板，不是乱码
+    const storyString = document.getElementById('story_string_textarea')
+        || document.querySelector('#advanced-formatting-button textarea');
+    if (storyString instanceof HTMLElement && !storyString.dataset.xzHinted) {
+        storyString.dataset.xzHinted = '1';
+        const hint = document.createElement('div');
+        hint.className = 'xz-template-hint';
+        hint.textContent = '下面框里 {{...}} 开头的是提示词模板代码，决定发给模型的内容拼装方式，一般不用改、不要删。';
+        storyString.before(hint);
+    }
     // 已废弃的 Extras API 区块：收进折叠，不占新手视线
     const status = document.getElementById('extensions_status');
     const headerRow = status?.closest('.flex-container')?.parentElement;

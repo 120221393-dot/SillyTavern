@@ -2256,3 +2256,25 @@ html.xz-active #xz-app { height: 100dvh !important; }
         transition: none;
     }
 }
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot { will-change: transform; }
+    html.xz-active .xz-mascot.is-dragging img {
+        filter: none !important;
+        animation: xz-mascot-cheer 0.42s ease-in-out infinite !important;
+    }
+    body:not(.xz-nav-open).xz-ring-dragging .xz-mascot img {
+        animation: none !important;
+    }
+}
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-template-hint {
+        background: rgba(255, 138, 61, 0.12);
+        border: 1px solid rgba(255, 138, 61, 0.4);
+        color: #ffd6b3;
+        border-radius: 11px;
+        padding: 8px 11px;
+        font-size: 12.5px;
+        line-height: 1.55;
+        margin: 6px 0;
+    }
+}
