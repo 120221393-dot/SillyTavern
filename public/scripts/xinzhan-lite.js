@@ -553,8 +553,6 @@ function buildLiteShellApiPage() {
     const moreCard = liteShellEl('div', 'sillydroid-lite-shell-card');
     const rows = [
         ['fa-list', '全部来源与高级设置', 'OpenAI、Claude、DeepSeek、文本补全等全部选项', () => openTavernDrawer(liteShellDrawerTargets.api)],
-        ['fa-sliders', '模型设置（预设）', '温度、上下文长度、提示词', () => openTavernDrawer(liteShellDrawerTargets.preset)],
-        ['fa-key', '密钥管理', '查看和管理已保存的密钥', () => openTavernDrawer(liteShellDrawerTargets.api)],
     ];
     for (const [icon, label, desc, action] of rows) {
         const row = liteShellEl('button', 'sillydroid-lite-shell-row');
