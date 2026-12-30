@@ -905,7 +905,7 @@ function buildLiteShell() {
     ];
     const armNavAutoClose = () => {
         const onOutside = (event) => {
-            const navEl = root.querySelector('.sillydroid-lite-shell-nav');
+            const navEl = document.querySelector('.xz-radial-nav');
             if (navEl?.contains(event.target) || event.target.closest?.('.xz-mascot')) return;
             document.removeEventListener('pointerdown', onOutside, true);
             if (getExtensionSettings().liteShellNavCollapsed !== true) {
@@ -927,7 +927,8 @@ function buildLiteShell() {
         button.addEventListener('click', () => { action(); armNavAutoClose(); });
         nav.appendChild(button);
     }
-    root.appendChild(nav);
+    nav.classList.add('xz-radial-nav');
+    document.body.appendChild(nav);
 
     // 箭头折叠按钮固定一个位置（导航栏对齐左下角，箭头在导航栏右下边缘）：
     // 展开时向左、折叠时向右，位置不变，点它切换。
@@ -945,9 +946,8 @@ function buildLiteShell() {
 
     const savedPos = getExtensionSettings().mascotPos;
     if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) {
-        navToggle.style.left = `${savedPos.x}px`;
-        navToggle.style.top = `${savedPos.y}px`;
-        navToggle.style.bottom = 'auto';
+        navToggle.style.setProperty('--xz-mascot-x', `${savedPos.x}px`);
+        navToggle.style.setProperty('--xz-mascot-y', `${savedPos.y}px`);
     }
     let navToggleIdleTimer = null;
     const wakeNavToggle = () => {
@@ -960,7 +960,7 @@ function buildLiteShell() {
     let mascotComboTimer = null;
     let mascotBubbleTimer = null;
     const playMascotAnim = (cls) => {
-        navToggle.classList.remove('xz-anim-squash', 'xz-anim-jump', 'xz-anim-wiggle');
+        navToggle.classList.remove('xz-anim-squash', 'xz-anim-jump', 'xz-anim-wiggle', 'xz-anim-hug');
         void navToggle.offsetWidth;
         navToggle.classList.add(cls);
     };
@@ -976,7 +976,8 @@ function buildLiteShell() {
         window.clearTimeout(mascotComboTimer);
         mascotComboTimer = window.setTimeout(() => { mascotCombo = 0; }, 650);
         if (mascotCombo >= 4) {
-            playMascotAnim('xz-anim-wiggle');
+            playMascotAnim('xz-anim-hug');
+            spawnMascotHearts(navToggle);
             showMascotBubble(mascotPhrases[Math.min(mascotCombo, mascotPhrases.length - 1)]);
         } else if (mascotCombo === 3) {
             playMascotAnim('xz-anim-jump');
@@ -990,6 +991,23 @@ function buildLiteShell() {
         }
         wakeNavToggle();
     };
+    const spawnParticles = (host, cls, count, colors) => {
+        const rect = host.getBoundingClientRect();
+        for (let i = 0; i < count; i++) {
+            const dot = liteShellEl('span', cls);
+            const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+            const dist = 46 + Math.random() * 54;
+            dot.style.left = `${rect.left + rect.width / 2}px`;
+            dot.style.top = `${rect.top + rect.height / 2}px`;
+            dot.style.background = colors[i % colors.length];
+            dot.style.setProperty('--xz-px', `${Math.cos(angle) * dist}px`);
+            dot.style.setProperty('--xz-py', `${Math.sin(angle) * dist - 18}px`);
+            document.body.appendChild(dot);
+            window.setTimeout(() => dot.remove(), 950);
+        }
+    };
+    const spawnMascotHearts = (host) => spawnParticles(host, 'xz-particle xz-particle-heart', 8,
+        ['#ff8fab', '#ffb3c6', '#ff8a3d', '#ffd6a5']);
     let dragState = null;
     navToggle.addEventListener('pointerdown', (event) => {
         const rect = navToggle.getBoundingClientRect();
@@ -1014,12 +1032,12 @@ function buildLiteShell() {
         if (!dragState.moved && Math.hypot(dx, dy) < 7) return;
         dragState.moved = true;
         navToggle.classList.add('is-dragging');
+        document.body.classList.add('xz-ring-dragging');
         const size = navToggle.getBoundingClientRect().width;
         const x = Math.min(Math.max(event.clientX - dragState.offsetX, 0), window.innerWidth - size);
         const y = Math.min(Math.max(event.clientY - dragState.offsetY, 0), window.innerHeight - size * 1.15);
-        navToggle.style.left = `${x}px`;
-        navToggle.style.top = `${y}px`;
-        navToggle.style.bottom = 'auto';
+        navToggle.style.setProperty('--xz-mascot-x', `${x}px`);
+        navToggle.style.setProperty('--xz-mascot-y', `${y}px`);
         // 拖动反馈：按速度倾身
         const now = performance.now();
         const vx = (event.clientX - dragState.lastX) / Math.max(now - dragState.lastTime, 1);
@@ -1027,12 +1045,14 @@ function buildLiteShell() {
         dragState.lastTime = now;
         const lean = Math.max(-24, Math.min(24, vx * 26));
         navToggle.style.setProperty('--xz-lean', `${lean}deg`);
+        layoutRadialNav();
     });
     const endDrag = (event) => {
         if (!dragState) return;
         const wasDrag = dragState.moved;
         dragState = null;
         navToggle.classList.remove('is-pressed', 'is-dragging');
+        document.body.classList.remove('xz-ring-dragging');
         navToggle.style.setProperty('--xz-lean', '0deg');
         navToggle.style.setProperty('--xz-tilt-x', '0deg');
         navToggle.style.setProperty('--xz-tilt-y', '0deg');
@@ -1040,6 +1060,9 @@ function buildLiteShell() {
             const rect = navToggle.getBoundingClientRect();
             saveExtensionSetting('mascotPos', { x: Math.round(rect.left), y: Math.round(rect.top) });
             playMascotAnim('xz-anim-squash');
+            spawnParticles(navToggle, 'xz-particle', 16,
+                ['#ff8a3d', '#ffd166', '#ff8fab', '#8ecae6', '#b8f1cc']);
+            layoutRadialNav();
             wakeNavToggle();
         } else {
             mascotTap();
@@ -1048,9 +1071,16 @@ function buildLiteShell() {
     navToggle.addEventListener('pointerup', endDrag);
     navToggle.addEventListener('pointercancel', endDrag);
     wakeNavToggle();
-    root.appendChild(navToggle);
+    document.body.appendChild(navToggle);
+    startMascotLife(navToggle);
+    layoutRadialNav();
+    // 环形导航默认收起，只留吉祥物，点它才展开
+    if (getExtensionSettings().liteShellNavCollapsed === undefined) {
+        saveExtensionSetting('liteShellNavCollapsed', true);
+    }
     const navCollapsed = getExtensionSettings().liteShellNavCollapsed === true;
     root.classList.toggle('is-nav-collapsed', navCollapsed);
+    document.body.classList.toggle('xz-nav-open', !navCollapsed);
     syncLiteShellNavToggle(navCollapsed);
 
     const backButton = liteShellEl('button', 'sillydroid-lite-shell-float sillydroid-lite-shell-float-back is-hidden');
@@ -1146,7 +1176,70 @@ function setLiteShellNavCollapsed(collapsed) {
     if (root instanceof HTMLElement) {
         root.classList.toggle('is-nav-collapsed', normalized);
     }
+    document.body.classList.toggle('xz-nav-open', !normalized);
     syncLiteShellNavToggle(normalized);
+    if (!normalized) layoutRadialNav();
+}
+
+// 环形导航：模块围吉祥物一圈，靠边自动收弧不越界
+function layoutRadialNav() {
+    const nav = document.querySelector('.xz-radial-nav');
+    const mascot = document.querySelector('.xz-mascot');
+    if (!(nav instanceof HTMLElement) || !(mascot instanceof HTMLElement)) return;
+    const rect = mascot.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    nav.style.setProperty('--xz-nav-cx', `${cx}px`);
+    nav.style.setProperty('--xz-nav-cy', `${cy}px`);
+    const items = [...nav.querySelectorAll('.sillydroid-lite-shell-nav-item')];
+    const radius = 96;
+    const itemR = 34;
+    // 候选角度：优先朝屏幕内侧展开
+    const inward = Math.atan2(window.innerHeight / 2 - cy, window.innerWidth / 2 - cx);
+    const spreads = [0, -0.72, 0.72, -1.44, 1.44, -2.16, 2.16, Math.PI];
+    const chosen = [];
+    for (const item of items) {
+        let placed = null;
+        for (const offset of spreads) {
+            const angle = inward + offset;
+            if (chosen.some(a => Math.abs(a - angle) < 0.6)) continue;
+            const x = cx + Math.cos(angle) * radius;
+            const y = cy + Math.sin(angle) * radius;
+            if (x < itemR + 4 || x > window.innerWidth - itemR - 4
+                || y < itemR + 4 || y > window.innerHeight - itemR - 4) continue;
+            placed = { angle, x, y };
+            break;
+        }
+        if (!placed) {
+            const angle = inward + chosen.length * 0.72;
+            placed = {
+                angle,
+                x: Math.min(Math.max(cx + Math.cos(angle) * radius, itemR + 4), window.innerWidth - itemR - 4),
+                y: Math.min(Math.max(cy + Math.sin(angle) * radius, itemR + 4), window.innerHeight - itemR - 4),
+            };
+        }
+        chosen.push(placed.angle);
+        item.style.transform = `translate(${placed.x - cx}px, ${placed.y - cy}px) translate(-50%, -50%)`;
+    }
+}
+window.addEventListener('resize', () => layoutRadialNav());
+
+// 吉祥物生命状态机：没事自己左右看、伸懒腰、小跳
+function startMascotLife(mascot) {
+    const actions = ['xz-life-look-left', 'xz-life-look-right', 'xz-life-stretch', 'xz-life-hop', 'xz-life-look-left', 'xz-life-look-right'];
+    const tick = () => {
+        if (!document.body.classList.contains('xz-nav-open')
+            && !mascot.classList.contains('is-dragging')
+            && !mascot.classList.contains('is-pressed')) {
+            const cls = actions[Math.floor(Math.random() * actions.length)];
+            mascot.classList.remove(...actions);
+            void mascot.offsetWidth;
+            mascot.classList.add(cls);
+            window.setTimeout(() => mascot.classList.remove(cls), 1300);
+        }
+        window.setTimeout(tick, 3800 + Math.random() * 3200);
+    };
+    window.setTimeout(tick, 2600);
 }
 
 function syncLiteShellVisibility(enabled) {
@@ -1323,7 +1416,19 @@ function observeLiteShellDrawers() {
     if (liteShellDrawerObserver) return;
     const contents = document.querySelectorAll('#top-settings-holder .drawer-content');
     if (contents.length === 0) return;
-    liteShellDrawerObserver = new MutationObserver(() => syncLiteShellChrome());
+    liteShellDrawerObserver = new MutationObserver(() => {
+        // 插件/脚本直接开抽屉时，界面自动切到面板状态，不让首页透出来
+        const open = getOpenTavernDrawer();
+        if (open && document.body.dataset.xzPage !== 'panel') {
+            const shellRoot = document.getElementById(liteShellRootId);
+            liteShellDrawerReturn = shellRoot instanceof HTMLElement && !shellRoot.classList.contains('is-hidden')
+                ? liteShellPage
+                : 'chat';
+            hideLiteShell();
+            document.body.dataset.xzPage = 'panel';
+        }
+        syncLiteShellChrome();
+    });
     contents.forEach(content => {
         liteShellDrawerObserver.observe(content, { attributes: true, attributeFilter: ['class'] });
     });
@@ -1332,6 +1437,29 @@ function observeLiteShellDrawers() {
 // ── 对话补全预设页分类折叠（与主版同步）──
 
 // ── 启动：框架已在 index.html 里，脚本一到就显示首页，不等扩展激活 ──
+function xzTidyPanels() {
+    // 已废弃的 Extras API 区块：收进折叠，不占新手视线
+    const status = document.getElementById('extensions_status');
+    const headerRow = status?.closest('.flex-container')?.parentElement;
+    if (headerRow instanceof HTMLElement && !headerRow.dataset.xzTidied) {
+        headerRow.dataset.xzTidied = '1';
+        const block = [headerRow];
+        let next = headerRow.nextElementSibling;
+        while (next && block.length < 4) {
+            block.push(next);
+            if (next.querySelector?.('#extensions_url, #extensions_api_key')) break;
+            next = next.nextElementSibling;
+        }
+        const details = document.createElement('details');
+        details.className = 'xz-deprecated-block';
+        const summary = document.createElement('summary');
+        summary.textContent = '已废弃的 Extras API（一般不用）';
+        details.appendChild(summary);
+        headerRow.before(details);
+        for (const el of block) details.appendChild(el);
+    }
+}
+
 function xzBoot() {
     applyChatDisplaySettings();
     initLiteShell();
@@ -1376,4 +1504,5 @@ if (document.readyState === 'loading') {
 } else {
     xzBoot();
 }
-})();
+})();xzTidyPanels();
+    
