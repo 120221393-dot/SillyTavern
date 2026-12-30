@@ -693,7 +693,11 @@ function buildLiteShellMorePage() {
             ['fa-font', '格式化', '提示词拼装规则，新手不用改', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
         ]],
         ['应用', [
-            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知与外壳开关', '宿主 安卓 设置 更新 通知 版本 反馈 外壳 经典界面', openHostSettingsPanel],
+            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知等', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
+            ['fa-circle-dot', '悬浮窗', '后台状态悬浮球开关', '悬浮 悬浮窗 悬浮球 后台 状态', () => {
+                openHostSettingsPanel();
+                window.setTimeout(() => document.getElementById('sillydroid_android_host_floating_bubble')?.scrollIntoView({ block: 'center' }), 600);
+            }],
         ]],
     ];
 
