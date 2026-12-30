@@ -678,7 +678,6 @@ function buildLiteShellMorePage() {
             ['fa-book-atlas', '世界书', '设定集与触发词', '世界书 lorebook world info 设定 触发词 条目', () => openTavernDrawer(liteShellDrawerTargets.world)],
         ]],
         ['聊天与身份', [
-            ['fa-font', '格式化', '提示词格式与上下文模板', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
             ['fa-face-smile', '用户身份', '你的名字和头像', '用户 身份 persona 名字 头像 人设', () => openTavernDrawer(liteShellDrawerTargets.persona)],
         ]],
         ['外观', [
@@ -689,6 +688,9 @@ function buildLiteShellMorePage() {
         ['扩展与插件', [
             ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方 正则', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
             ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
+        ]],
+        ['高级（一般不用）', [
+            ['fa-font', '格式化', '提示词拼装规则，新手不用改', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
         ]],
         ['应用', [
             ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知与外壳开关', '宿主 安卓 设置 更新 通知 版本 反馈 外壳 经典界面', openHostSettingsPanel],
