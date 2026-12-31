@@ -1273,7 +1273,7 @@ function syncLiteShellFloats() {
     const backButton = document.getElementById('sillydroid-lite-shell-back');
     const classicEntry = document.getElementById('sillydroid-lite-shell-classic-entry');
     if (backButton instanceof HTMLElement) {
-        backButton.classList.toggle('is-hidden', !(isLiteShellEnabled() && !shellVisible));
+        backButton.classList.toggle('is-hidden', !(isLiteShellEnabled() && !shellVisible && !['chat', 'panel'].includes(document.body.dataset.xzPage)));
     }
     if (classicEntry instanceof HTMLElement) {
         classicEntry.classList.toggle('is-hidden',
@@ -1314,6 +1314,7 @@ function showLiteShell(page = 'home') {
 
 function hideLiteShell() {
     document.body.dataset.xzPage = 'chat';
+    window.setTimeout(() => xzChatClean(), 50);
     const root = document.getElementById(liteShellRootId);
     if (root instanceof HTMLElement) {
         root.classList.add('is-hidden');
@@ -1528,11 +1529,12 @@ function updateLiteShellChatBar() {
     const group = Array.isArray(context?.groups)
         ? context.groups.find(item => String(item?.id) === String(context.groupId))
         : null;
-    const displayName = character?.name || group?.name || context?.name2 || '心栈 Lite';
+    let displayName = character?.name || group?.name || context?.name2 || '心栈 Lite';
+    if (/SillyTavern|Assistant/i.test(displayName)) displayName = '心栈 Lite';
     nameEl.textContent = displayName;
     avatarEl.replaceChildren(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
         String(displayName).trim().charAt(0) || '?'));
-    if (character?.avatar) {
+    if (character?.avatar && displayName !== '心栈 Lite') {
         const img = document.createElement('img');
         img.alt = '';
         img.src = context?.getThumbnailUrl
@@ -1664,9 +1666,14 @@ function xzLabelIcons(root = document) {
         const icon = btn.querySelector('i.fa-solid, i.fa-regular, i.fa-brands') || (btn.classList.contains('fa-solid') ? btn : null);
         if (!icon) return;
         if (btn.textContent.trim().length > 1) return;
-        const cls = [...icon.classList].find(c => XZ_ICON_LABELS[c]);
+        const cls = [...icon.classList].find(c => XZ_ICON_LABELS[c] || ['fa-chain', 'fa-x', 'fa-undo', 'fa-plus-square', 'fa-link-slash'].includes(c));
         const title = (btn.title || btn.getAttribute('aria-label') || '').trim();
-        const label = cls ? XZ_ICON_LABELS[cls] : (/[\u4e00-\u9fff]/.test(title) ? title.slice(0, 4) : '');
+        const inPreset = !!btn.closest('#openai_api-presets, #range_block_openai');
+        const presetLabels = { 'fa-chain': '插入', 'fa-x': '删除', 'fa-undo': '重置', 'fa-plus-square': '新建', 'fa-link-slash': '模型联动', 'fa-link': '模型联动' };
+        const label = btn.id === 'prompt-manager-import' ? '导入' : btn.id === 'prompt-manager-export' ? '导出'
+            : btn.id === 'prompt-manager-reset-character' ? '重置'
+            : inPreset && cls && presetLabels[cls] ? presetLabels[cls]
+            : cls ? XZ_ICON_LABELS[cls] : (/[\u4e00-\u9fff]/.test(title) ? title.slice(0, 4) : '');
         if (!label) return;
         btn.dataset.xzLabeled = '1';
         btn.classList.add('xz-icon-labeled');
@@ -1878,9 +1885,463 @@ function xzApiPanel() {
     sortBtn.textContent = modes.find(([m]) => m === mode)[1];
 }
 
+// 标签与控件并排：h4 标签左、输入框/下拉右同一行，说明小字留下一行
+function xzInlineFields() {
+    document.querySelectorAll('#top-settings-holder .drawer-content h4').forEach((h) => {
+        if (h.dataset.xzInline || h.closest('.xz-inline-row')) return;
+        if (h.querySelector('.menu_button, .flex-container, input, select')) return;
+        let next = h.nextElementSibling;
+        const extras = [];
+        if (next && next.id === 'xz-model-sort-btn') { extras.push(next); next = next.nextElementSibling; }
+        if (!next) return;
+        const isControl = next.matches('select, input.text_pole, input[type="number"], input[type="text"]')
+            || (next.classList.contains('flex-container') && next.querySelector('select, input.text_pole'));
+        if (!isControl) return;
+        h.dataset.xzInline = '1';
+        const row = document.createElement('div');
+        row.className = 'xz-inline-row';
+        h.before(row);
+        row.appendChild(h);
+        extras.forEach((e) => row.appendChild(e));
+        row.appendChild(next);
+    });
+}
+
+
+// 预设页抽屉式分组：提示词/基础/采样/高级，手风琴一次只展开一个，默认展开提示词
+function xzPresetAccordion() {
+    // 预设名框放到「对话补全预设」那一行并排
+    try {
+        const sel = document.getElementById('settings_preset_openai');
+        const head = document.querySelector('#openai_api-presets .standoutHeader');
+        if (sel && head && sel.parentElement !== head) {
+            sel.classList.add('xz-preset-name-inline');
+            head.appendChild(sel);
+        }
+        // 模型联动/导入/导出/删除/保存/编辑/新建统一放到第二排均分
+        if (head && !document.querySelector('#openai_api-presets .xz-preset-actions')) {
+            const actions = document.createElement('div');
+            actions.className = 'xz-preset-actions';
+            const headBtns = head.querySelector('.flex-container');
+            const secondRow = document.querySelector('#openai_api-presets > div > .flex-container.flexNoGap');
+            [headBtns, secondRow?.querySelector('.flex-container')].forEach((box) => {
+                if (!box) return;
+                [...box.children].forEach((el) => actions.appendChild(el));
+            });
+            head.after(actions);
+            headBtns?.remove();
+            secondRow?.classList.add('xz-preset-secondrow-empty');
+        }
+    } catch {}
+    const rangeBlock = document.getElementById('range_block_openai');
+    if (!(rangeBlock instanceof HTMLElement)) return;
+    const setOpen = (groups, key) => {
+        groups.querySelectorAll(':scope > .xz-preset-fold, :scope > .sillydroid-host-preset-fold').forEach((fold) => {
+            const open = fold.dataset.xzFoldKey === key;
+            fold.classList.toggle('is-open', open);
+            const body = fold.querySelector('.xz-preset-body, .sillydroid-host-preset-body');
+            if (body instanceof HTMLElement) body.style.display = open ? 'flex' : 'none';
+            const btn = fold.querySelector('.xz-preset-toggle, .sillydroid-host-preset-toggle');
+            btn?.setAttribute('aria-expanded', String(open));
+            const chev = fold.querySelector('.xz-preset-chevron, .sillydroid-host-preset-chevron');
+            if (chev) chev.className = `fa-solid ${open ? 'fa-chevron-up' : 'fa-chevron-down'} ${chev.classList.contains('sillydroid-host-preset-chevron') ? 'sillydroid-host-preset-chevron' : 'xz-preset-chevron'}`;
+        });
+        groups.dataset.xzOpenKey = key;
+    };
+    const bind = (groups) => {
+        if (groups.dataset.xzAccordion) return;
+        groups.dataset.xzAccordion = '1';
+        // 顺序：提示词在最前
+        const folds = [...groups.querySelectorAll(':scope > .xz-preset-fold, :scope > .sillydroid-host-preset-fold')];
+        const order = ['prompts', 'quick', 'basic', 'sampling', 'advanced'];
+        folds.forEach((f) => {
+            if (f.dataset.xzFoldKey !== 'quick') return;
+            const t = f.querySelector('.xz-preset-toggle span, .sillydroid-host-preset-toggle span');
+            if (t) t.textContent = '提示词设置';
+        });
+        folds.sort((a, b) => order.indexOf(a.dataset.xzFoldKey) - order.indexOf(b.dataset.xzFoldKey))
+            .forEach((f) => groups.appendChild(f));
+        groups.addEventListener('click', (e) => {
+            const btn = e.target.closest('.xz-preset-toggle, .sillydroid-host-preset-toggle');
+            if (!btn || !groups.contains(btn)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const fold = btn.closest('.xz-preset-fold, .sillydroid-host-preset-fold');
+            const key = fold?.dataset.xzFoldKey;
+            if (!key) return;
+            // 标签式：点哪个显示哪个，不收起
+            setOpen(groups, key);
+        }, true);
+        setOpen(groups, 'prompts');
+    };
+    // 宿主扩展已建分组：直接接管为手风琴
+    const hostGroups = rangeBlock.querySelector(':scope > .sillydroid-host-preset-groups');
+    if (hostGroups instanceof HTMLElement) {
+        hostGroups.querySelectorAll(':scope > .sillydroid-host-preset-fold').forEach((fold) => {
+            const m = [...fold.classList].find((c) => c.startsWith('sillydroid-host-preset-fold--'));
+            if (m) fold.dataset.xzFoldKey = m.replace('sillydroid-host-preset-fold--', '');
+        });
+        // 提示词组补入提示词管理器列表
+        const promptBody = hostGroups.querySelector('.sillydroid-host-preset-fold--prompts .sillydroid-host-preset-body');
+        const mgr = document.getElementById('completion_prompt_manager');
+        if (promptBody && mgr && !promptBody.contains(mgr)) promptBody.prepend(mgr);
+        const promptsFold = hostGroups.querySelector('.sillydroid-host-preset-fold--prompts');
+        const pToggle = promptsFold?.querySelector('.sillydroid-host-preset-toggle span, .sillydroid-host-preset-toggle');
+        if (pToggle && pToggle.childNodes.length) pToggle.childNodes[0].textContent = '预设内容';
+        if (!hostGroups.querySelector('[data-xz-fold-key="quick"]') && promptBody) {
+            const quickNodes = ['main_prompt_quick_edit_textarea','impersonation_prompt_textarea','names_behavior','continue_postfix']
+                .map(id => document.getElementById(id)?.closest('.inline-drawer')).filter(Boolean);
+            if (quickNodes.length) {
+                const fold = document.createElement('div');
+                fold.className = 'xz-preset-fold'; fold.dataset.xzFoldKey = 'quick';
+                const btn = document.createElement('button');
+                btn.type = 'button'; btn.className = 'xz-preset-toggle';
+                const t = document.createElement('span'); t.textContent = '提示词设置';
+                const chev = document.createElement('i'); chev.className = 'fa-solid fa-chevron-down xz-preset-chevron';
+                btn.append(t, chev);
+                const body = document.createElement('div');
+                body.className = 'xz-preset-body'; body.style.display = 'none';
+                quickNodes.forEach(n => body.appendChild(n));
+                fold.append(btn, body);
+                promptsFold?.after(fold);
+            }
+        }
+        bind(hostGroups);
+        return;
+    }
+    if (rangeBlock.dataset.xzPresetGrouped) return;
+    const blockOf = (id, sel) => {
+        const c = document.getElementById(id);
+        if (!(c instanceof HTMLElement)) return null;
+        const b = sel ? c.closest(sel) : c.parentElement;
+        return b instanceof HTMLElement ? b : null;
+    };
+    const collect = (specs) => specs.map(([id, sel]) => blockOf(id, sel))
+        .filter((n, i, all) => n && all.indexOf(n) === i);
+    const R = '.range-block'; const D = '.inline-drawer';
+    const quickNodes = collect([
+        ['main_prompt_quick_edit_textarea', D], ['impersonation_prompt_textarea', D],
+        ['names_behavior', D], ['continue_postfix', D],
+    ]);
+    const promptNodes = [];
+    const mgr = document.getElementById('completion_prompt_manager');
+    if (mgr) promptNodes.push(mgr);
+    const basicNodes = collect([
+        ['oai_max_context_unlocked', R], ['openai_max_context', R], ['openai_max_tokens', R],
+        ['n_openai', R], ['openrouter_middleout', R], ['openrouter_max_prompt_cost', null],
+        ['electronhub_max_prompt_cost', null], ['chutes_max_prompt_cost', null], ['stream_toggle', R],
+    ]);
+    const samplingNodes = collect([
+        ['temp_openai', R], ['freq_pen_openai', R], ['pres_pen_openai', R], ['top_k_openai', R],
+        ['top_p_openai', R], ['repetition_penalty_openai', R], ['min_p_openai', R],
+        ['top_a_openai', R], ['seed_openai', R],
+    ]);
+    const advancedNodes = collect([
+        ['continue_prefill', R], ['squash_system_messages', R], ['use_sysprompt', R],
+        ['openai_enable_web_search', R], ['openai_function_calling', R], ['tool_reasoning_mode', R],
+        ['openai_media_inlining', R], ['openai_request_images', R], ['openai_show_thoughts', R],
+        ['openai_reasoning_effort', '[data-source]'], ['openai_verbosity', '[data-source]'],
+        ['claude_assistant_prefill', R], ['logit_bias_openai', R],
+    ]);
+    if (!basicNodes.length && !samplingNodes.length) return;
+    const groups = document.createElement('div');
+    groups.className = 'xz-preset-groups';
+    const makeFold = (key, title, nodes) => {
+        const fold = document.createElement('div');
+        fold.className = 'xz-preset-fold'; fold.dataset.xzFoldKey = key;
+        const btn = document.createElement('button');
+        btn.type = 'button'; btn.className = 'xz-preset-toggle';
+        btn.setAttribute('aria-expanded', 'false');
+        const t = document.createElement('span'); t.textContent = title;
+        const chev = document.createElement('i');
+        chev.className = 'fa-solid fa-chevron-down xz-preset-chevron'; chev.setAttribute('aria-hidden', 'true');
+        btn.append(t, chev);
+        const body = document.createElement('div');
+        body.className = 'xz-preset-body'; body.style.display = 'none';
+        nodes.forEach((n) => body.appendChild(n));
+        fold.append(btn, body);
+        return fold;
+    };
+    groups.append(
+        makeFold('prompts', '预设内容', promptNodes),
+        makeFold('quick', '提示词设置', quickNodes),
+        makeFold('basic', '基础', basicNodes),
+        makeFold('sampling', '采样', samplingNodes),
+        makeFold('advanced', '高级', advancedNodes),
+    );
+    rangeBlock.prepend(groups);
+    rangeBlock.dataset.xzPresetGrouped = '1';
+    rangeBlock.dataset.sillydroidPresetOrganized = 'true';
+    bind(groups);
+}
+
+function xzPresetHeader() {
+    const mgr = document.getElementById('completion_prompt_manager');
+    if (!mgr) return;
+    const map = { 'Prompts': '条目', 'Total Tokens:': '总词元：', 'Name': '名称', 'Tokens': '词元',
+        'Quick Prompts Edit': '快速提示词编辑', 'Utility Prompts': '实用提示词',
+        'Character Names Behavior': '角色名称行为', 'Continue Postfix': '续写后缀' };
+    document.querySelectorAll('#range_block_openai b, #range_block_openai span').forEach(el => {
+        const t = el.textContent.trim();
+        if (map[t] && el.children.length === 0) el.textContent = map[t];
+    });
+    const title = document.querySelector('[data-i18n="openaipresets"]');
+    if (title) title.textContent = '对话补全预设';
+    const head = mgr.querySelector('.completion_prompt_manager_list_head');
+    const totalDiv = [...mgr.querySelectorAll('.completion_prompt_manager_header > div')].find(d => /总词元|Total Tokens/.test(d.textContent));
+    if (head && totalDiv) {
+        const total = totalDiv.textContent.trim().replace(/Total Tokens:/, '总词元：');
+        if (!head.dataset.xzHead) {
+            head.dataset.xzHead = '1';
+            head.classList.add('xz-head');
+            head.innerHTML = '';
+            const name = liteShellEl('span', '', '名称');
+            const mid = liteShellEl('span', 'xz-head-mid');
+            const copyBtn = liteShellEl('button', 'xz-head-copy', '拷贝到');
+            copyBtn.type = 'button';
+            copyBtn.addEventListener('click', (e) => { e.stopPropagation(); xzCopyEntry(); });
+            const totalSpan = liteShellEl('span', 'xz-head-total', total);
+            mid.append(copyBtn, totalSpan);
+            const tokens = liteShellEl('span', '', '词元');
+            head.append(name, mid, tokens);
+        } else {
+            const totalSpan = head.querySelector('.xz-head-total');
+            if (totalSpan && totalSpan.textContent !== total) totalSpan.textContent = total;
+        }
+    }
+}
+
+// 条目搜索框：下拉首项显示「搜索」占位，选中条目后照常插入/删除
+function xzPromptSearchPlaceholder() {
+    const select = document.querySelector('#range_block_openai .completion_prompt_manager_footer > select');
+    if (!(select instanceof HTMLSelectElement)) return;
+    if (select.options[0]?.dataset.xzSearch) return;
+    const current = select.value;
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '条目搜索';
+    opt.dataset.xzSearch = '1';
+    select.prepend(opt);
+    select.value = current && [...select.options].some(o => o.value === current) ? current : '';
+}
+
+// ── 预设条目：右滑选中 + 复制到其他预设（选中后批量复制） ──
+const xzSelectedEntries = new Set();
+function xzCurrentPrompt(identifier) {
+    const settings = getTavernContext()?.chatCompletionSettings;
+    return settings?.prompts?.find(item => item.identifier === identifier) || null;
+}
+function xzCloseChoiceOverlay() { document.querySelector('.xz-choice-overlay')?.remove(); }
+function xzShowChoiceOverlay(title, options) {
+    xzCloseChoiceOverlay();
+    const overlay = liteShellEl('div', 'xz-choice-overlay');
+    const card = liteShellEl('div', 'xz-choice-card');
+    card.appendChild(liteShellEl('div', 'xz-choice-title', title));
+    for (const option of options) {
+        const btn = liteShellEl('button', 'xz-choice-option' + (option.danger ? ' is-danger' : ''), option.label);
+        btn.type = 'button';
+        btn.addEventListener('click', () => { xzCloseChoiceOverlay(); option.action(); });
+        card.appendChild(btn);
+    }
+    const cancel = liteShellEl('button', 'xz-choice-option is-cancel', '取消');
+    cancel.type = 'button';
+    cancel.addEventListener('click', xzCloseChoiceOverlay);
+    card.appendChild(cancel);
+    overlay.appendChild(card);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) xzCloseChoiceOverlay(); });
+    document.body.appendChild(overlay);
+}
+function xzPromptEnabled(identifier) {
+    const settings = getTavernContext()?.chatCompletionSettings;
+    for (const list of settings?.prompt_order || []) {
+        const item = (list.order || []).find(o => o.identifier === identifier);
+        if (item) return item.enabled !== false;
+    }
+    return true;
+}
+async function xzCopyEntriesToPreset(identifiers, targetName) {
+    const ctx = getTavernContext();
+    const manager = ctx?.getPresetManager?.('openai');
+    const sources = identifiers.map(id => xzCurrentPrompt(id)).filter(Boolean);
+    if (!sources.length || !manager) { window.xzMascotSay?.('复制失败'); return false; }
+    try {
+        const { presets, preset_names } = manager.getPresetList('openai');
+        const idx = preset_names[targetName];
+        if (idx === undefined || !presets[idx]) throw new Error('target missing');
+        const body = structuredClone(presets[idx]);
+        body.prompts = Array.isArray(body.prompts) ? body.prompts : [];
+        if (!Array.isArray(body.prompt_order) || !body.prompt_order.length) {
+            body.prompt_order = [{ character_id: 100001, order: [] }];
+        }
+        for (const source of sources) {
+            const entry = structuredClone(source);
+            const names = new Set(body.prompts.map(item => item.name));
+            if (names.has(entry.name)) {
+                let n = 2;
+                while (names.has(`${entry.name} (${n})`)) n++;
+                entry.name = `${entry.name} (${n})`;
+            }
+            if (body.prompts.some(item => item.identifier === entry.identifier)) {
+                entry.identifier = globalThis.crypto?.randomUUID?.() || `xz-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+            }
+            body.prompts.push(entry);
+            for (const list of body.prompt_order) {
+                list.order = Array.isArray(list.order) ? list.order : [];
+                if (!list.order.some(item => item.identifier === entry.identifier)) {
+                    list.order.push({ identifier: entry.identifier, enabled: xzPromptEnabled(source.identifier) });
+                }
+            }
+        }
+        await manager.savePreset(targetName, body, { skipUpdate: true });
+        presets[idx] = body;
+        window.xzMascotSay?.(sources.length > 1 ? `已复制 ${sources.length} 条到「${targetName}」` : `已复制到「${targetName}」`);
+        return true;
+    } catch (error) {
+        console.error('xz copy entry failed', error);
+        window.xzMascotSay?.('复制失败');
+        return false;
+    }
+}
+function xzRefreshSelectedRows() {
+    document.querySelectorAll('#completion_prompt_manager_list li[data-pm-identifier]').forEach(row => {
+        row.classList.toggle('xz-selected', xzSelectedEntries.has(row.dataset.pmIdentifier));
+    });
+}
+function xzCopyEntry() {
+    // 复制到在表头总词元前：只复制右滑选中的条目，没选中先提示
+    if (!xzSelectedEntries.size) { window.xzMascotSay?.('先右滑选中条目'); return; }
+    const manager = getTavernContext()?.getPresetManager?.('openai');
+    if (!manager) return;
+    const identifiers = [...xzSelectedEntries];
+    const current = manager.getSelectedPresetName();
+    const targets = manager.getAllPresets().filter(name => name !== current);
+    if (!targets.length) { window.xzMascotSay?.('没有其他预设'); return; }
+    xzShowChoiceOverlay(`复制选中的 ${identifiers.length} 条到`, targets.map(name => ({
+        label: name,
+        action: async () => {
+            const ok = await xzCopyEntriesToPreset(identifiers, name);
+            if (ok) { xzSelectedEntries.clear(); xzRefreshSelectedRows(); }
+        },
+    })));
+}
+// 条目行右滑选中：跟手滑动，松手超过阈值切换选中，再滑一次取消
+function xzBindEntrySwipe(row, identifier) {
+    if (row.dataset.xzSwipe) return;
+    row.dataset.xzSwipe = '1';
+    let startX = 0, startY = 0, dx = 0, swiping = false, pointerId = null;
+    row.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button, .prompt_manager_prompt_controls, input, select, a')) return;
+        startX = e.clientX; startY = e.clientY; dx = 0; swiping = false; pointerId = e.pointerId;
+    });
+    row.addEventListener('pointermove', (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (!swiping && dx > 8 && dx > Math.abs(dy)) {
+            swiping = true;
+            row.style.transition = 'none';
+            try { row.setPointerCapture(pointerId); } catch { /* noop */ }
+        }
+        if (swiping) {
+            e.preventDefault();
+            row.style.transform = `translateX(${Math.min(Math.max(dx, 0), 72)}px)`;
+        }
+    });
+    const finish = (e) => {
+        if (pointerId === null || e.pointerId !== pointerId) return;
+        pointerId = null;
+        if (!swiping) return;
+        swiping = false;
+        row.style.transition = 'transform .18s ease';
+        row.style.transform = '';
+        if (dx >= 48) {
+            if (xzSelectedEntries.has(identifier)) xzSelectedEntries.delete(identifier);
+            else xzSelectedEntries.add(identifier);
+            xzRefreshSelectedRows();
+            window.xzMascotSay?.(xzSelectedEntries.size ? `已选中 ${xzSelectedEntries.size} 条` : '已取消选中');
+        }
+        // 滑动后吞掉随之而来的 click，避免误触行内控件
+        const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        row.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => row.removeEventListener('click', swallow, { capture: true }), 350);
+    };
+    row.addEventListener('pointerup', finish);
+    row.addEventListener('pointercancel', finish);
+}
+function xzEntryRowButtons() {
+    const list = document.getElementById('completion_prompt_manager_list');
+    if (!list) return;
+    list.querySelectorAll('li[data-pm-identifier]').forEach(row => {
+        const identifier = row.dataset.pmIdentifier;
+        row.classList.toggle('xz-selected', xzSelectedEntries.has(identifier));
+        xzBindEntrySwipe(row, identifier);
+        row.querySelector('.xz-copy-btn')?.remove();
+    });
+}
+
+
+// ── 聊天页自有欢迎卡：不露酒馆系统消息/英文/头像 ──
+function xzChatClean() {
+    const ta = document.getElementById('send_textarea');
+    if (ta) {
+        ta.setAttribute('no_connection_text', '还没连接 API');
+        ta.setAttribute('connected_text', '输入消息…');
+        if (/Not connected|Type a message/i.test(ta.placeholder || '')) {
+            ta.placeholder = /Not connected/i.test(ta.placeholder) ? '还没连接 API' : '输入消息…';
+        }
+    }
+    updateLiteShellChatBar();
+    const chat = document.getElementById('chat');
+    if (!chat) return;
+    const ctx = getTavernContext();
+    const noChar = !ctx || ctx.characterId === undefined || ctx.characterId === null || ctx.characterId === '';
+    const noGroup = !ctx?.groupId;
+    const mes = [...chat.querySelectorAll(':scope > .mes')];
+    const isWelcome = noChar && noGroup && mes.length > 0 && mes.every(m =>
+        m.classList.contains('smallSysMes') || /Assistant|SillyTavern/i.test(m.querySelector('.name_text')?.textContent || ''));
+    let card = document.getElementById('xz-welcome');
+    if (!isWelcome) {
+        card?.remove();
+        mes.forEach(m => m.classList.remove('xz-welcome-hidden'));
+        return;
+    }
+    mes.forEach(m => m.classList.add('xz-welcome-hidden'));
+    if (card) return;
+    card = liteShellEl('div', 'xz-welcome');
+    card.id = 'xz-welcome';
+    card.appendChild(liteShellEl('div', 'xz-welcome-title', '心栈 Lite'));
+    card.appendChild(liteShellEl('div', 'xz-welcome-text', '欢迎回来。先连接 API，再选一个角色，就可以开始聊天了。'));
+    const row = liteShellEl('div', 'xz-welcome-actions');
+    const mk = (label, fn) => { const b = liteShellEl('button', 'xz-welcome-btn', label); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); };
+    mk('连接 API', () => openApiPanel());
+    mk('选角色', () => showLiteShell('characters'));
+    mk('扩展插件', () => openTavernDrawer(liteShellDrawerTargets.extensions));
+    card.appendChild(row);
+    chat.prepend(card);
+}
+
+
+// 去旧标志：标题、系统头像、帮助外链（内部变量/插件 ID 不动）
+function xzNoBrand() {
+    if (document.title !== '心栈 Lite') document.title = '心栈 Lite';
+    document.querySelectorAll('img[src*="img/five.png"], img[src*="img/logo.png"], img[src*="img/logo.svg"]').forEach((img) => {
+        img.src = 'img/xz-mascot.svg';
+        if (/SillyTavern/i.test(img.alt || '')) img.alt = '心栈 Lite';
+    });
+    const vd = document.getElementById('version_display');
+    if (vd && /SillyTavern/i.test(vd.textContent)) vd.textContent = vd.textContent.replace(/SillyTavern/g, '心栈 Lite');
+}
 function xzTidyPanels() {
+    xzNoBrand();
+    const sliderTip = document.getElementById('clickSlidersTips');
+    if (sliderTip && sliderTip.textContent.trim() !== '点滑杆数字可手动输入') sliderTip.textContent = '点滑杆数字可手动输入';
+    xzPromptSearchPlaceholder();
+    xzPresetAccordion();
+    xzPresetHeader();
     xzApiPanel();
     xzBatch2Panels();
+    xzInlineFields();
+    xzEntryRowButtons();
     xzLabelIcons();
     // 格式化面板模板代码区加说明：那串 {{...}} 是提示词模板，不是乱码
     const storyString = document.getElementById('story_string_textarea')
@@ -1916,10 +2377,22 @@ function xzTidyPanels() {
 
 function xzBoot() {
     xzTidyPanels();
+    if (!window.__xzBrandGuard) {
+        window.__xzBrandGuard = true;
+        document.addEventListener('click', (e) => {
+            const a = e.target.closest?.('a[href*="sillytavern"], a[href*="discord.gg/sillytavern"]');
+            if (!a) return;
+            e.preventDefault(); e.stopPropagation();
+            window.xzMascotSay?.('这是设置说明，功能页里都有中文标注，不用跳出去看');
+        }, true);
+    }
     let xzLabelTimer = null;
     new MutationObserver(() => {
         window.clearTimeout(xzLabelTimer);
-        xzLabelTimer = window.setTimeout(() => xzTidyPanels(), 600);
+        xzLabelTimer = window.setTimeout(() => {
+            xzChatClean();
+            if (document.body.dataset.xzPage === 'panel' || getOpenTavernDrawer()) xzTidyPanels();
+        }, 600);
     }).observe(document.body, { childList: true, subtree: true });
     applyChatDisplaySettings();
     initLiteShell();
@@ -1943,7 +2416,7 @@ function xzBoot() {
                     syncLiteShellChrome();
                 });
                 context.eventSource.on(context.eventTypes.CHAT_CHANGED, () => {
-                    updateLiteShellChatBar();
+                    xzChatClean();
                     const root = document.getElementById(liteShellRootId);
                     if (root instanceof HTMLElement && !root.classList.contains('is-hidden')
                         && liteShellPage === 'home') {
