@@ -3532,3 +3532,216 @@ html.xz-active #xz-app { height: 100dvh !important; }
     html.xz-active .xz-mascot.is-docking { transition: left 0.3s ease, opacity 0.6s ease !important; }
     html.xz-active .xz-mascot img { transform-origin: center center; }
 }
+
+/* xz-mascot-shape: 外形固定如静态图，去光点残留，只有拖动变大 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot {
+        width: var(--xz-mascot-size, 72px) !important;
+        height: calc(var(--xz-mascot-size, 72px) * 640 / 453) !important;
+        aspect-ratio: auto !important;
+        overflow: visible !important;
+    }
+    html.xz-active .xz-mascot img {
+        width: 100% !important; height: 100% !important;
+        object-fit: contain !important; object-position: center bottom !important;
+        transform-origin: center bottom !important;
+        animation: none !important;
+    }
+    /* 面板/静置/按压/点击都不改大小 */
+    body[data-xz-page="panel"] .xz-mascot img { scale: 1 !important; }
+    html.xz-active .xz-mascot.is-pressed img,
+    html.xz-active .xz-mascot.is-dragging img,
+    body.xz-ring-dragging .xz-mascot img { animation: none !important; }
+    html.xz-active .xz-mascot.xz-anim-squash img,
+    html.xz-active .xz-mascot.xz-anim-jump img,
+    html.xz-active .xz-mascot.xz-anim-wiggle img,
+    html.xz-active .xz-mascot.xz-anim-hug img { animation: none !important; }
+    /* 粒子/气泡/收起导航不留小光点 */
+    html.xz-active .xz-particle { visibility: hidden; }
+    @keyframes xz-particle-burst {
+        0% { transform: translate(0, 0) scale(1); opacity: 1; visibility: visible; }
+        99% { opacity: 0; visibility: visible; }
+        100% { transform: translate(var(--xz-px, 0), var(--xz-py, 0)) scale(0.25); opacity: 0; visibility: hidden; }
+    }
+    html.xz-active .xz-mascot-bubble:not(.is-show) { display: none !important; visibility: hidden !important; }
+    body:not(.xz-nav-open):not(.xz-ring-dragging) .xz-radial-nav { visibility: hidden !important; }
+    body.xz-nav-open .xz-radial-nav, body.xz-ring-dragging .xz-radial-nav { visibility: visible !important; }
+}
+
+/* xz-mascot-xinyu: 心屿不变形。静态与全部动画同一画布 294x252、同一主体
+   高度基准、同一脚底基线；容器固定 7:6，切换只换图不缩放。
+   大小滑杆控制容器宽（size*1.28），拖动时物理层等比放大。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot {
+        width: calc(var(--xz-mascot-size, 72px) * 1.28) !important;
+        height: calc(var(--xz-mascot-size, 72px) * 1.28 * 252 / 294) !important;
+        aspect-ratio: 294 / 252 !important;
+        top: var(--xz-mascot-y, calc(100dvh - var(--xz-mascot-size, 72px) * 1.097 - 18px - env(safe-area-inset-bottom, 0px))) !important;
+        overflow: visible !important;
+    }
+    html.xz-active .xz-mascot img {
+        width: 100% !important; height: 100% !important;
+        object-fit: contain !important; object-position: center center !important;
+        transform-origin: center center !important;
+        animation: none !important;
+    }
+    /* 心核光晕：胸口心形位置（画布坐标约 x50% y60%），只改光不改形 */
+    html.xz-active .xz-core-glow {
+        position: absolute; left: 50%; top: 60.5%;
+        width: 36%; aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 176, 84, 0.85) 0%, rgba(255, 138, 61, 0.38) 42%, rgba(255, 138, 61, 0) 70%);
+        mix-blend-mode: screen;
+        pointer-events: none;
+        opacity: 0.45;
+    }
+    /* 三层栈片灯：思考时依次点亮 */
+    html.xz-active .xz-stack-lights {
+        position: absolute; left: 35%; top: 49%; width: 30%;
+        pointer-events: none;
+    }
+    html.xz-active .xz-stack-lights b {
+        display: block; height: 3px; margin: 0 auto 7px;
+        border-radius: 2px;
+        background: rgba(64, 224, 255, 0.9);
+        box-shadow: 0 0 6px rgba(64, 224, 255, 0.8);
+        opacity: 0;
+    }
+    html.xz-active .xz-stack-lights b:nth-child(1) { width: 72%; }
+    html.xz-active .xz-stack-lights b:nth-child(2) { width: 92%; }
+    html.xz-active .xz-stack-lights b:nth-child(3) { width: 100%; }
+    /* 待命：心核约 2.4 秒明暗呼吸，身体静止 */
+    html.xz-active .xz-mascot.xz-state-idle .xz-core-glow {
+        animation: xz-core-breath 2.4s ease-in-out infinite;
+    }
+    @keyframes xz-core-breath {
+        0%, 100% { opacity: 0.32; transform: translate(-50%, -50%) scale(0.92); }
+        50% { opacity: 0.72; transform: translate(-50%, -50%) scale(1.05); }
+    }
+    /* 思考：栈片错峰点亮，心核中等亮 */
+    html.xz-active .xz-mascot.xz-state-thinking .xz-core-glow { opacity: 0.65; }
+    html.xz-active .xz-mascot.xz-state-thinking .xz-stack-lights b {
+        animation: xz-stack-light 1.35s ease-in-out infinite;
+    }
+    html.xz-active .xz-mascot.xz-state-thinking .xz-stack-lights b:nth-child(2) { animation-delay: 0.22s; }
+    html.xz-active .xz-mascot.xz-state-thinking .xz-stack-lights b:nth-child(3) { animation-delay: 0.44s; }
+    @keyframes xz-stack-light {
+        0%, 100% { opacity: 0.08; }
+        45% { opacity: 0.95; }
+    }
+    /* 生成：心核稳定发光，栈片微亮流动感靠 typing 动画本身 */
+    html.xz-active .xz-mascot.xz-state-generating .xz-core-glow { opacity: 0.92; }
+    html.xz-active .xz-mascot.xz-state-generating .xz-stack-lights b { opacity: 0.35; }
+    /* 完成：暖光扩散一次后回待命（JS 定时切回 idle） */
+    html.xz-active .xz-mascot.xz-state-done .xz-core-glow {
+        animation: xz-core-done 1.2s ease-out 1;
+    }
+    @keyframes xz-core-done {
+        0% { opacity: 0.95; transform: translate(-50%, -50%) scale(1); }
+        100% { opacity: 0.25; transform: translate(-50%, -50%) scale(1.9); }
+    }
+    /* 异常：整体降亮，不做夸张表情 */
+    html.xz-active .xz-mascot.xz-state-error img {
+        filter: brightness(0.72) saturate(0.65) contrast(1.02) !important;
+    }
+    html.xz-active .xz-mascot.xz-state-error .xz-core-glow { opacity: 0.1; }
+    @media (prefers-reduced-motion: reduce) {
+        html.xz-active .xz-mascot .xz-core-glow,
+        html.xz-active .xz-mascot .xz-stack-lights b { animation: none !important; }
+    }
+}
+
+@media screen and (max-width: 800px) {
+    /* 旧导航圆点伪元素残留（小光点）彻底去掉 */
+    html.xz-active .xz-mascot::after,
+    html.xz-active .xz-mascot::before { content: none !important; display: none !important; }
+}
+
+/* xz-mascot-final: 单张正面图程序动画。原图主体 516x720 比例锁死，
+   容器同比例，img 满铺无留边；动画只用 translate/rotate/scale 等比变换。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot {
+        width: var(--xz-mascot-size, 72px) !important;
+        height: calc(var(--xz-mascot-size, 72px) * 720 / 516) !important;
+        aspect-ratio: 516 / 720 !important;
+        top: var(--xz-mascot-y, calc(100dvh - var(--xz-mascot-size, 72px) * 720 / 516 - 18px - env(safe-area-inset-bottom, 0px))) !important;
+    }
+    html.xz-active .xz-mascot img {
+        width: 100% !important; height: 100% !important;
+        object-fit: contain !important; object-position: center center !important;
+        transform-origin: center center !important;
+    }
+    html.xz-active .xz-core-glow { top: 62% !important; width: 42% !important; }
+    html.xz-active .xz-stack-lights { top: 54% !important; left: 32% !important; width: 36% !important; }
+    /* 程序动画：独立 translate/rotate/scale 属性，与物理层 transform 叠加不冲突 */
+    html.xz-active .xz-mascot.xz-prog-idle img { animation: xz-prog-float 3.2s ease-in-out infinite !important; }
+    @keyframes xz-prog-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+    html.xz-active .xz-mascot.xz-prog-look img { animation: xz-prog-look 2.6s ease-in-out infinite !important; }
+    @keyframes xz-prog-look { 0%,100% { rotate: 0deg; translate: 0 0; } 30% { rotate: -4deg; translate: -2px -1px; } 70% { rotate: 4deg; translate: 2px -1px; } }
+    html.xz-active .xz-mascot.xz-prog-sleep img { animation: xz-prog-sleep 4s ease-in-out infinite !important; filter: brightness(0.92) saturate(1.05) !important; }
+    @keyframes xz-prog-sleep { 0%,100% { rotate: 3deg; translate: 0 1px; } 50% { rotate: 5deg; translate: 0 3px; } }
+    html.xz-active .xz-mascot.xz-prog-typing img { animation: xz-prog-typing 0.9s ease-in-out infinite !important; }
+    @keyframes xz-prog-typing { 0%,100% { translate: 0 0; rotate: -1.5deg; } 50% { translate: 0 -2px; rotate: 1.5deg; } }
+    html.xz-active .xz-mascot.xz-prog-click img { animation: xz-prog-hop 0.55s ease-out 2 !important; }
+    @keyframes xz-prog-hop { 0%,100% { translate: 0 0; scale: 1; } 40% { translate: 0 -7px; scale: 1.06; } }
+    html.xz-active .xz-mascot.xz-prog-combo img { animation: xz-prog-wiggle 0.5s ease-in-out 4 !important; }
+    @keyframes xz-prog-wiggle { 0%,100% { rotate: 0deg; } 25% { rotate: -7deg; } 75% { rotate: 7deg; } }
+    html.xz-active .xz-mascot.xz-prog-dragHug .xz-core-glow,
+    html.xz-active .xz-mascot.xz-prog-dragScruff .xz-core-glow { opacity: 0.95 !important; }
+    @media (prefers-reduced-motion: reduce) {
+        html.xz-active .xz-mascot img { animation: none !important; }
+    }
+}
+
+/* xz-mascot-rotate: 小幅度转动。rotate 独立属性做 Y 轴转向，
+   与物理层 transform(等比缩放/倾斜)叠加，比例锁死不变形。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot { perspective: 600px !important; }
+    html.xz-active .xz-mascot img {
+        rotate: y var(--xz-turn, 0deg);
+        transition: rotate 0.25s ease-out;
+        backface-visibility: visible !important;
+    }
+    /* 待机：左右小幅转方向 + 浮动 */
+    html.xz-active .xz-mascot.xz-prog-idle img { animation: xz-turn-idle 4.8s ease-in-out infinite !important; }
+    @keyframes xz-turn-idle {
+        0%,100% { rotate: y -11deg; translate: 0 0; }
+        25% { rotate: y 0deg; translate: 0 -3px; }
+        50% { rotate: y 11deg; translate: 0 0; }
+        75% { rotate: y 0deg; translate: 0 -3px; }
+    }
+    /* 左右看：转幅加大 */
+    html.xz-active .xz-mascot.xz-prog-look img { animation: xz-turn-look 2.6s ease-in-out infinite !important; }
+    @keyframes xz-turn-look {
+        0%,100% { rotate: y 0deg; translate: 0 0; }
+        30% { rotate: y -18deg; translate: -2px -1px; }
+        70% { rotate: y 18deg; translate: 2px -1px; }
+    }
+    /* 思考：小幅左右转 */
+    html.xz-active .xz-mascot.xz-prog-typing img { animation: xz-turn-typing 1.6s ease-in-out infinite !important; }
+    @keyframes xz-turn-typing {
+        0%,100% { rotate: y -7deg; translate: 0 0; }
+        50% { rotate: y 7deg; translate: 0 -2px; }
+    }
+    /* 点击：转一圈(360 Y轴) + 小跳，只播一次 */
+    html.xz-active .xz-mascot.xz-prog-click img { animation: xz-turn-spin 0.85s ease-in-out 1 !important; }
+    @keyframes xz-turn-spin {
+        0% { rotate: y 0deg; translate: 0 0; scale: 1; }
+        45% { rotate: y 180deg; translate: 0 -8px; scale: 1.05; }
+        100% { rotate: y 360deg; translate: 0 0; scale: 1; }
+    }
+    /* 连点：左右摇转 */
+    html.xz-active .xz-mascot.xz-prog-combo img { animation: xz-turn-wiggle 0.55s ease-in-out 4 !important; }
+    @keyframes xz-turn-wiggle {
+        0%,100% { rotate: y 0deg; }
+        25% { rotate: y -22deg; }
+        75% { rotate: y 22deg; }
+    }
+    /* 拖动/按压：转向由 JS 按方向写 --xz-turn，关动画防覆盖 */
+    html.xz-active .xz-mascot.is-dragging img,
+    html.xz-active .xz-mascot.is-pressed img { animation: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+        html.xz-active .xz-mascot img { animation: none !important; rotate: y 0deg; }
+    }
+}
