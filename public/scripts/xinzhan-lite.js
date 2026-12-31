@@ -36,6 +36,11 @@ let liteShellPage = 'home';
 let liteShellSearchText = '';
 let liteShellCharacterSearchText = '';
 let liteShellSelectedCharacterIndex = null;
+let xzCharSort = 'az';
+let xzCharFilter = 'all';
+let xzCharPage = 1;
+let xzCharPageSize = 50;
+let xzCharView = 'grid';
 let liteShellEventsBound = false;
 
 function isLiteShellNarrowScreen() {
@@ -97,22 +102,178 @@ function openApiPanel() {
     openTavernDrawer(liteShellDrawerTargets.api);
 }
 
-function openHostSettingsPanel() {
-    if (!openTavernDrawer(liteShellDrawerTargets.extensions)) {
-        return;
-    }
-    window.setTimeout(() => {
-        const panel = document.getElementById(settingsPanelId);
-        if (!(panel instanceof HTMLElement)) return;
-        const content = panel.querySelector(':scope > .inline-drawer-content');
-        const header = panel.querySelector(':scope > .inline-drawer-toggle');
-        if (content instanceof HTMLElement && header instanceof HTMLElement
-            && getComputedStyle(content).display === 'none') {
-            header.click();
-        }
-        panel.scrollIntoView({ block: 'start' });
-    }, 350);
+function openExtensionsPanel() { openTavernDrawer(liteShellDrawerTargets.extensions); }
+
+// 宿主独立页更新卡：检查更新 + 下载进度（桥接 AppUpdateCoordinator）
+function xzHostUpdateCard() {
+    let card = document.getElementById('xz-host-update');
+    if (card) return card;
+    card = document.createElement('div');
+    card.id = 'xz-host-update';
+    card.innerHTML = '<div class="xz-host-update-head"><span>应用更新</span>'
+        + '<button type="button" id="xz-host-update-btn">检查更新</button></div>'
+        + '<div class="xz-host-update-status" id="xz-host-update-status">点检查更新查看新版本</div>'
+        + '<div class="xz-host-update-bar"><i id="xz-host-update-fill"></i></div>';
+    card.querySelector('#xz-host-update-btn').addEventListener('click', () => {
+        const bridge = window.SillyDroidAndroidHostBridge;
+        const status = card.querySelector('#xz-host-update-status');
+        if (bridge?.checkForAppUpdate) { status.textContent = '正在检查更新…'; bridge.checkForAppUpdate(); }
+        else status.textContent = '当前环境不支持应用内更新';
+        xzPollHostUpdate();
+    });
+    return card;
 }
+let xzHostUpdateTimer = 0;
+function xzPollHostUpdate() {
+    window.clearInterval(xzHostUpdateTimer);
+    const tick = () => {
+        const card = document.getElementById('xz-host-update');
+        if (!card || document.body.dataset.xzPage !== 'host') { window.clearInterval(xzHostUpdateTimer); return; }
+        let info = null;
+        try { info = JSON.parse(window.SillyDroidAndroidHostBridge?.getAppUpdateProgress?.() || 'null'); } catch {}
+        if (!info) return;
+        const status = card.querySelector('#xz-host-update-status');
+        const fill = card.querySelector('#xz-host-update-fill');
+        const mb = (n) => (Number(n || 0) / 1048576).toFixed(1);
+        const pct = info.totalBytes > 0 ? Math.min(100, Math.round(info.downloadedBytes / info.totalBytes * 100)) : 0;
+        const map = { DOWNLOADING: `正在下载 ${info.versionName || ''} ${pct}%（${mb(info.downloadedBytes)}/${mb(info.totalBytes)} MB）`,
+            PENDING: '等待下载…', RUNNING: `正在下载 ${pct}%`, PAUSED: '下载已暂停',
+            READY_TO_INSTALL: `新版本 ${info.versionName || ''} 已下载，点检查更新安装`,
+            SUCCESSFUL: '下载完成，点检查更新安装', AVAILABLE: `发现新版本 ${info.versionName || ''}，点检查更新下载`,
+            FAILED: '下载失败，点检查更新重试', IDLE: '已是最新版本' };
+        if (map[info.status]) status.textContent = map[info.status];
+        fill.style.width = `${['READY_TO_INSTALL', 'SUCCESSFUL'].includes(info.status) ? 100 : pct}%`;
+    };
+    tick();
+    xzHostUpdateTimer = window.setInterval(tick, 1000);
+}
+// ── 安卓宿主独立页：第一方页面，不寄托扩展抽屉，开关经原生桥读写 ──
+function xzHostBridge() { return window.SillyDroidAndroidHostBridge || null; }
+function xzHostInfo() {
+    try { return JSON.parse(xzHostBridge()?.getHostVersionInfo?.() || 'null'); } catch { return null; }
+}
+function xzHostLocalSettings() {
+    const ctx = getTavernContext();
+    const all = ctx?.extensionSettings;
+    if (all && typeof all === 'object') {
+        all['sillydroid-android-host'] = all['sillydroid-android-host'] || {};
+        return all['sillydroid-android-host'];
+    }
+    xzSettings.hostLocal = xzSettings.hostLocal || {};
+    return xzSettings.hostLocal;
+}
+function xzSaveHostLocal(key, value) {
+    xzHostLocalSettings()[key] = value;
+    const ctx = getTavernContext();
+    if (ctx?.extensionSettings && ctx?.saveSettingsDebounced) ctx.saveSettingsDebounced();
+    else saveExtensionSetting('hostLocal', xzSettings.hostLocal);
+}
+function xzApplyCompactChat() {
+    document.documentElement.dataset.sillydroidChatCompact =
+        xzHostLocalSettings().compactChatLayout === true ? 'true' : 'false';
+}
+function xzHostSwitch(id, label, desc, onChange) {
+    const row = liteShellEl('label', 'xz-host-switch-row');
+    const text = liteShellEl('span', 'xz-host-switch-text');
+    text.appendChild(liteShellEl('span', 'xz-host-switch-label', label));
+    if (desc) text.appendChild(liteShellEl('span', 'xz-host-switch-desc', desc));
+    const input = document.createElement('input');
+    input.type = 'checkbox'; input.id = id; input.className = 'xz-host-switch-input';
+    input.addEventListener('change', () => onChange(input));
+    row.append(text, input, liteShellEl('span', 'xz-host-switch-track'));
+    return row;
+}
+function buildLiteShellHostPage() {
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-host');
+    page.dataset.page = 'host';
+    const back = liteShellEl('button', 'sillydroid-lite-shell-back-btn');
+    back.type = 'button';
+    back.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    back.appendChild(liteShellEl('span', '', '功能'));
+    back.addEventListener('click', () => showLiteShell('more'));
+    page.appendChild(back);
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '安卓宿主设置'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '应用更新、悬浮球、通知等宿主功能，独立页面，不在扩展插件里。'));
+    const version = liteShellEl('p', 'xz-host-version', '宿主桥不可用');
+    version.id = 'xz-host-version';
+    page.appendChild(version);
+    page.appendChild(xzHostUpdateCard());
+
+    const actions = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-actions');
+    const bridgeCall = (method, okText) => () => {
+        const bridge = xzHostBridge();
+        if (bridge?.[method]?.() === true) { if (okText) showMascotBubble(okText); }
+        else showMascotBubble('宿主桥不可用');
+    };
+    for (const [label, fn] of [
+        ['打开设置', bridgeCall('openSettings', '打开宿主设置')],
+        ['在浏览器中打开', bridgeCall('openCurrentPageInBrowser', '')],
+        ['刷新页面', bridgeCall('reloadTavern', '正在刷新')],
+        ['版本说明', () => {
+            const info = xzHostInfo();
+            showMascotBubble(info ? `宿主 ${info.hostVersion || ''} · APK ${info.apkVersionName || ''}` : '宿主桥不可用');
+        }],
+    ]) {
+        const btn = liteShellEl('button', 'xz-host-action-btn', label);
+        btn.type = 'button';
+        btn.addEventListener('click', fn);
+        actions.appendChild(btn);
+    }
+    page.appendChild(actions);
+
+    const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
+    card.appendChild(xzHostSwitch('xz-host-floating', '悬浮球', '后台状态悬浮小精灵', (input) => {
+        if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
+            input.checked = !input.checked; showMascotBubble('宿主桥不可用');
+        } else showMascotBubble(input.checked ? '悬浮球已开' : '悬浮球已关');
+    }));
+    card.appendChild(xzHostSwitch('xz-host-pull', '下拉刷新', '下拉页面刷新酒馆', (input) => {
+        if (xzHostBridge()?.setWebViewPullRefreshEnabled?.(input.checked) !== true) {
+            input.checked = !input.checked; showMascotBubble('宿主桥不可用');
+        }
+    }));
+    card.appendChild(xzHostSwitch('xz-host-compact', '聊天紧凑模式', '消息间距更紧凑', (input) => {
+        xzSaveHostLocal('compactChatLayout', input.checked); xzApplyCompactChat();
+    }));
+    card.appendChild(xzHostSwitch('xz-host-notify', '消息通知', '收到新消息时系统通知', async (input) => {
+        if (input.checked) {
+            const nb = window.AndroidSystemNotificationBridge;
+            if (!nb?.showNotification) { input.checked = false; showMascotBubble('通知桥不可用'); return; }
+            if (nb.permissionState && nb.permissionState() !== 'granted') {
+                nb.requestPermission?.();
+                await new Promise(r => setTimeout(r, 600));
+                if (nb.permissionState() !== 'granted') {
+                    input.checked = false; showMascotBubble('还没给通知权限'); return;
+                }
+            }
+        }
+        xzSaveHostLocal('enableNotification', input.checked);
+    }));
+    card.appendChild(xzHostSwitch('xz-host-sound', '提示音', '收到新消息时播放提示音', (input) => {
+        if (input.checked && window.AndroidSystemNotificationBridge?.playAlertSound?.() !== true) {
+            input.checked = false; showMascotBubble('提示音不可用'); return;
+        }
+        xzSaveHostLocal('enableSoundNotification', input.checked);
+    }));
+    page.appendChild(card);
+    return page;
+}
+function xzRefreshHostPage() {
+    const info = xzHostInfo();
+    const version = document.getElementById('xz-host-version');
+    if (version) version.textContent = info
+        ? `宿主 ${info.hostVersion || ''} · APK ${info.apkVersionName || ''} (${info.apkVersionCode || ''})${info.serverReady ? ' · 本地服务运行中' : ''}`
+        : '宿主桥不可用（浏览器预览时开关不可用）';
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v === true; };
+    set('xz-host-floating', info?.floatingLogBubbleEnabled);
+    set('xz-host-pull', info?.webViewPullRefreshEnabled);
+    const local = xzHostLocalSettings();
+    set('xz-host-compact', local.compactChatLayout);
+    set('xz-host-notify', local.enableNotification);
+    set('xz-host-sound', local.enableSoundNotification);
+    xzPollHostUpdate();
+}
+function openHostSettingsPanel() { showLiteShell('host'); }
 
 function formatLiteShellTime(timestamp) {
     const value = Number(timestamp);
@@ -341,39 +502,184 @@ function liteShellControlValue(id) {
 }
 
 function buildLiteShellCharactersPage() {
-    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-characters');
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-characters xz-char-page');
     page.dataset.page = 'characters';
-    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '角色'));
-    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '点角色看详情，开始聊天或编辑角色卡。'));
 
-    const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search');
+    const iconBtn = (icon, title, onClick, cls = '', label = '') => {
+        const btn = liteShellEl('button', `xz-char-icon-btn ${cls}`.trim());
+        btn.type = 'button';
+        btn.title = title;
+        btn.setAttribute('aria-label', title);
+        btn.appendChild(liteShellEl('i', `fa-solid ${icon}`));
+        if (label) btn.appendChild(liteShellEl('span', 'xz-char-icon-label', label));
+        btn.addEventListener('click', onClick);
+        return btn;
+    };
+    const drawer = key => () => openTavernDrawer(liteShellDrawerTargets[key]);
+
+    // 顶部工具图标行（截图第一行），各接原抽屉，功能不丢
+    const toolbar = liteShellEl('div', 'xz-char-toolbar');
+    toolbar.append(
+        iconBtn('fa-sliders', '模型设置（预设）', drawer('preset'), '', '预设'),
+        iconBtn('fa-plug', 'API 连接', () => openApiPanel(), '', '连接'),
+        iconBtn('fa-a', '格式化', drawer('formatting'), '', '格式'),
+        iconBtn('fa-book-atlas', '世界书', drawer('world'), '', '世界书'),
+        iconBtn('fa-users-gear', '用户身份', drawer('persona'), '', '身份'),
+        iconBtn('fa-image', '背景', drawer('backgrounds'), '', '背景'),
+        iconBtn('fa-cubes', '扩展插件', drawer('extensions'), '', '扩展'),
+        iconBtn('fa-face-smile', '主题外观', drawer('userSettings'), '', '主题'),
+        iconBtn('fa-address-card', '角色卡', drawer('characters'), 'is-active', '角色'),
+    );
+    page.appendChild(toolbar);
+
+    // 收藏快捷热切
+    const favRow = liteShellEl('div', 'xz-char-fav-row');
+    favRow.appendChild(liteShellEl('i', 'fa-solid fa-star xz-char-fav-star'));
+    const favText = liteShellEl('span', 'xz-char-fav-text', '收藏角色以将它们添加到快速热切');
+    favText.id = 'xz-char-fav-text';
+    favRow.appendChild(favText);
+    const favList = liteShellEl('div', 'xz-char-fav-list');
+    favList.id = 'xz-char-fav-list';
+    favRow.appendChild(favList);
+    page.appendChild(favRow);
+
+    // 菜单 + 流式计数药丸
+    const pillRow = liteShellEl('div', 'xz-char-pill-row');
+    pillRow.appendChild(iconBtn('fa-bars', '功能', () => showLiteShell('more'), 'xz-char-menu-btn', '功能'));
+    const pill = liteShellEl('div', 'xz-char-pill');
+    pill.appendChild(liteShellEl('span', '', '流式'));
+    const pillCount = liteShellEl('span', 'xz-char-pill-count', '0');
+    pillCount.id = 'xz-char-pill-count';
+    pill.appendChild(pillCount);
+    pillRow.appendChild(pill);
+    page.appendChild(pillRow);
+
+    // 当前角色名标题
+    const current = liteShellEl('h1', 'xz-char-current');
+    current.id = 'xz-char-current';
+    current.textContent = '✦ 角色卡';
+    page.appendChild(current);
+
+    // 工具行：新建 / 导入 / 下载 / 群聊 + 排序 + 搜索
+    const toolRow = liteShellEl('div', 'xz-char-tool-row');
+    toolRow.append(
+        iconBtn('fa-user-plus', '新建角色', drawer('characters'), 'xz-char-tool-btn', '新建'),
+        iconBtn('fa-file-import', '导入角色', drawer('characters'), 'xz-char-tool-btn', '导入'),
+        iconBtn('fa-cloud-arrow-down', '下载角色', drawer('characters'), 'xz-char-tool-btn', '下载'),
+        iconBtn('fa-users', '群聊', () => {
+            xzCharFilter = xzCharFilter === 'group' ? 'all' : 'group';
+            xzCharPage = 1;
+            renderLiteShellCharacters();
+        }, 'xz-char-tool-btn', '群聊'),
+    );
+    const sortSelect = document.createElement('select');
+    sortSelect.className = 'xz-char-sort';
+    sortSelect.title = '排序';
+    sortSelect.setAttribute('aria-label', '排序');
+    for (const [value, label] of [['az', '名称升序'], ['za', '名称降序'], ['recent', '最近聊天']]) {
+        const opt = document.createElement('option');
+        opt.value = value;
+        opt.textContent = label;
+        sortSelect.appendChild(opt);
+    }
+    sortSelect.value = xzCharSort;
+    sortSelect.addEventListener('change', () => {
+        xzCharSort = sortSelect.value;
+        xzCharPage = 1;
+        renderLiteShellCharacters();
+    });
+    toolRow.appendChild(sortSelect);
+
+    const searchWrap = liteShellEl('div', 'sillydroid-lite-shell-search xz-char-search is-hidden');
+    searchWrap.id = 'xz-char-search';
     searchWrap.appendChild(liteShellEl('i', 'fa-solid fa-magnifying-glass'));
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.placeholder = '搜索角色或群聊';
     searchInput.addEventListener('input', () => {
         liteShellCharacterSearchText = searchInput.value;
+        xzCharPage = 1;
         renderLiteShellCharacters();
     });
     searchWrap.appendChild(searchInput);
+    toolRow.appendChild(iconBtn('fa-magnifying-glass', '搜索', () => {
+        searchWrap.classList.toggle('is-hidden');
+        if (!searchWrap.classList.contains('is-hidden')) searchInput.focus();
+    }, 'xz-char-search-btn', '搜索'));
+    page.appendChild(toolRow);
     page.appendChild(searchWrap);
 
-    const actions = liteShellEl('div', 'sillydroid-lite-shell-action-row');
-    const importButton = liteShellEl('button', 'sillydroid-lite-shell-primary-btn', '导入 / 创建角色');
-    importButton.type = 'button';
-    importButton.addEventListener('click', () => openTavernDrawer(liteShellDrawerTargets.characters));
-    actions.appendChild(importButton);
-    const worldButton = liteShellEl('button', 'sillydroid-lite-shell-secondary-btn', '世界书');
-    worldButton.type = 'button';
-    worldButton.addEventListener('click', () => openTavernDrawer(liteShellDrawerTargets.world));
-    actions.appendChild(worldButton);
-    page.appendChild(actions);
+    // 筛选图标行（圆形）
+    const filterRow = liteShellEl('div', 'xz-char-filter-row');
+    const filterBtn = (icon, title, filter, label) => {
+        const btn = iconBtn(icon, title, () => {
+            xzCharFilter = xzCharFilter === filter ? 'all' : filter;
+            xzCharPage = 1;
+            renderLiteShellCharacters();
+        }, 'xz-char-filter-btn', label);
+        btn.dataset.xzCharFilter = filter;
+        return btn;
+    };
+    filterRow.append(
+        filterBtn('fa-star', '只看收藏', 'fav', '收藏'),
+        filterBtn('fa-users', '只看群聊', 'group', '群聊'),
+        iconBtn('fa-folder-plus', '导入 / 创建角色', drawer('characters'), 'xz-char-filter-btn', '创建'),
+        iconBtn('fa-gear', '角色卡管理', drawer('characters'), 'xz-char-filter-btn', '管理'),
+        iconBtn('fa-tag', '标签管理', drawer('characters'), 'xz-char-filter-btn', '标签'),
+        iconBtn('fa-filter-circle-xmark', '清除筛选', () => {
+            xzCharFilter = 'all';
+            liteShellCharacterSearchText = '';
+            searchInput.value = '';
+            xzCharPage = 1;
+            renderLiteShellCharacters();
+        }, 'xz-char-filter-btn', '清除'),
+    );
+    page.appendChild(filterRow);
+
+    // 分页行
+    const pager = liteShellEl('div', 'xz-char-pager');
+    const range = liteShellEl('span', 'xz-char-range', '0-0 .. 0');
+    range.id = 'xz-char-range';
+    pager.appendChild(range);
+    const pageBtn = (icon, title, go) => iconBtn(icon, title, () => {
+        xzCharPage = go(xzCharPage);
+        renderLiteShellCharacters();
+    }, 'xz-char-page-btn');
+    pager.append(
+        pageBtn('fa-angles-left', '第一页', () => 1),
+        pageBtn('fa-angle-left', '上一页', p => Math.max(1, p - 1)),
+        pageBtn('fa-angle-right', '下一页', p => p + 1),
+        pageBtn('fa-angles-right', '最后一页', () => Number.MAX_SAFE_INTEGER),
+    );
+    const sizeSelect = document.createElement('select');
+    sizeSelect.className = 'xz-char-page-size';
+    sizeSelect.title = '每页数量';
+    sizeSelect.setAttribute('aria-label', '每页数量');
+    for (const n of [10, 20, 50, 100]) {
+        const opt = document.createElement('option');
+        opt.value = String(n);
+        opt.textContent = `${n} / 页`;
+        sizeSelect.appendChild(opt);
+    }
+    sizeSelect.value = String(xzCharPageSize);
+    sizeSelect.addEventListener('change', () => {
+        xzCharPageSize = Number(sizeSelect.value) || 50;
+        xzCharPage = 1;
+        renderLiteShellCharacters();
+    });
+    pager.appendChild(sizeSelect);
+    pager.appendChild(iconBtn('fa-table-cells-large', '网格 / 列表切换', () => {
+        xzCharView = xzCharView === 'grid' ? 'list' : 'grid';
+        renderLiteShellCharacters();
+    }, 'xz-char-page-btn'));
+    pager.appendChild(iconBtn('fa-pen-to-square', '编辑角色卡', drawer('characters'), 'xz-char-page-btn'));
+    page.appendChild(pager);
 
     const detail = liteShellEl('div', 'sillydroid-lite-shell-character-detail is-hidden');
     detail.id = 'sillydroid-lite-shell-character-detail';
     page.appendChild(detail);
 
-    const grid = liteShellEl('div', 'sillydroid-lite-shell-character-grid');
+    const grid = liteShellEl('div', 'sillydroid-lite-shell-character-grid xz-char-grid');
     grid.id = 'sillydroid-lite-shell-character-grid';
     page.appendChild(grid);
     return page;
@@ -465,23 +771,75 @@ function renderLiteShellCharacters() {
     const characters = Array.isArray(context?.characters) ? context.characters : [];
     const groups = Array.isArray(context?.groups) ? context.groups : [];
     const keyword = liteShellCharacterSearchText.trim().toLowerCase();
-    const entries = [
+    const isFav = c => c?.fav === true || c?.fav === 'true';
+    let entries = [
         ...characters.map((character, index) => ({ kind: 'character', character, index, name: character?.name })),
         ...groups.map(group => ({ kind: 'group', group, name: group?.name })),
     ].filter(entry => typeof entry.name === 'string'
         && (!keyword || entry.name.toLowerCase().includes(keyword)));
+    if (xzCharFilter === 'fav') entries = entries.filter(e => e.kind === 'character' && isFav(e.character));
+    if (xzCharFilter === 'group') entries = entries.filter(e => e.kind === 'group');
+    const lastChat = e => Number(e.kind === 'group' ? e.group?.date_last_chat : e.character?.date_last_chat) || 0;
+    if (xzCharSort === 'az') entries.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
+    else if (xzCharSort === 'za') entries.sort((a, b) => b.name.localeCompare(a.name, 'zh-Hans-CN'));
+    else if (xzCharSort === 'recent') entries.sort((a, b) => lastChat(b) - lastChat(a));
 
+    // 顶部计数 / 当前角色 / 收藏热切 / 筛选高亮
+    const pillCount = document.getElementById('xz-char-pill-count');
+    if (pillCount) pillCount.textContent = String(characters.length + groups.length);
+    const currentEl = document.getElementById('xz-char-current');
+    const currentChar = characters[Number(context?.characterId)];
+    if (currentEl) currentEl.textContent = `✦ ${currentChar?.name || '角色卡'}`;
+    document.querySelectorAll('[data-xz-char-filter]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.xzCharFilter === xzCharFilter);
+    });
+    const favList = document.getElementById('xz-char-fav-list');
+    const favText = document.getElementById('xz-char-fav-text');
+    if (favList instanceof HTMLElement) {
+        favList.replaceChildren();
+        const favs = characters.map((character, index) => ({ character, index })).filter(({ character }) => isFav(character));
+        if (favText) favText.classList.toggle('is-hidden', favs.length > 0);
+        for (const { character, index } of favs.slice(0, 8)) {
+            const btn = liteShellEl('button', 'xz-char-fav-avatar');
+            btn.type = 'button';
+            btn.title = character.name || '';
+            btn.appendChild(liteShellEl('span', 'sillydroid-lite-shell-avatar-letter',
+                String(character.name || '?').trim().charAt(0) || '?'));
+            if (character.avatar && character.avatar !== 'none') {
+                btn.appendChild(liteShellAvatarImage(context, character.avatar));
+            }
+            btn.addEventListener('click', () => showLiteShellCharacterDetail(index));
+            favList.appendChild(btn);
+        }
+    }
+
+    // 分页
+    const total = entries.length;
+    const pageCount = Math.max(1, Math.ceil(total / xzCharPageSize));
+    xzCharPage = Math.min(Math.max(1, xzCharPage), pageCount);
+    const from = total === 0 ? 0 : (xzCharPage - 1) * xzCharPageSize + 1;
+    const to = Math.min(total, xzCharPage * xzCharPageSize);
+    const rangeEl = document.getElementById('xz-char-range');
+    if (rangeEl) rangeEl.textContent = `${from}-${to} .. ${total}`;
+    const pageEntries = entries.slice(from === 0 ? 0 : from - 1, to);
+
+    grid.classList.toggle('is-list', xzCharView === 'list');
     grid.replaceChildren();
-    if (entries.length === 0) {
+    if (pageEntries.length === 0) {
         const empty = liteShellEl('div', 'sillydroid-lite-shell-empty');
-        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-title', '还没有角色'));
-        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-text', '点上方「导入 / 创建角色」添加第一个角色。'));
+        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-title',
+            keyword || xzCharFilter !== 'all' ? '没有找到角色' : '还没有角色'));
+        empty.appendChild(liteShellEl('div', 'sillydroid-lite-shell-empty-text',
+            keyword || xzCharFilter !== 'all' ? '换个名字，或清除筛选试试。' : '点上方导入或新建按钮添加第一个角色。'));
         grid.appendChild(empty);
         return;
     }
-    for (const entry of entries) {
-        const card = liteShellEl('button', 'sillydroid-lite-shell-character-card');
+    for (const entry of pageEntries) {
+        const card = liteShellEl('button', 'sillydroid-lite-shell-character-card xz-char-card');
         card.type = 'button';
+        if (entry.kind === 'character' && Number(context?.characterId) === entry.index) {
+            card.classList.add('is-current');
+        }
         if (entry.kind === 'group') {
             card.appendChild(liteShellGroupAvatar(entry.group, context, characters));
         } else {
@@ -682,11 +1040,11 @@ function buildLiteShellMorePage() {
         ]],
         ['外观', [
             ['fa-text-height', '聊天显示', '消息字号、字体、行距与间距，吉祥物大小', '聊天 显示 字号 字体 行距 间距 大小 font size 吉祥物', () => showLiteShell('chatdisplay')],
-            ['fa-palette', '主题外观', '颜色、字体与界面样式', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
+            ['fa-palette', '主题外观', '切换主题后新界面颜色即时跟随', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
             ['fa-panorama', '背景', '聊天背景图', '背景 background 背景图 壁纸', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
         ]],
         ['扩展与插件', [
-            ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方 正则', () => openTavernDrawer(liteShellDrawerTargets.extensions)],
+            ['fa-puzzle-piece', '扩展插件', '第三方功能：脚本、小白盒等', '扩展 插件 extensions 脚本 slash runner 小白盒 第三方 正则', openExtensionsPanel],
             ['fa-server', '后端插件', '服务器端插件管理', '后端 插件 server plugins 服务器', () => openTavernDrawer(liteShellDrawerTargets.plignins)],
         ]],
         ['高级（一般不用）', [
@@ -696,7 +1054,7 @@ function buildLiteShellMorePage() {
             ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知等', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
             ['fa-circle-dot', '悬浮窗', '后台状态悬浮球开关', '悬浮 悬浮窗 悬浮球 后台 状态', () => {
                 openHostSettingsPanel();
-                window.setTimeout(() => document.getElementById('sillydroid_android_host_floating_bubble')?.scrollIntoView({ block: 'center' }), 600);
+                window.setTimeout(() => document.getElementById('xz-host-floating')?.scrollIntoView({ block: 'center' }), 300);
             }],
         ]],
     ];
@@ -908,6 +1266,7 @@ function buildLiteShell() {
     root.appendChild(buildLiteShellApiPage());
     root.appendChild(buildLiteShellMorePage());
     root.appendChild(buildLiteShellChatDisplayPage());
+    root.appendChild(buildLiteShellHostPage());
 
     const nav = liteShellEl('nav', 'sillydroid-lite-shell-nav');
     const navItems = [
@@ -915,6 +1274,7 @@ function buildLiteShell() {
         ['characters', 'fa-address-card', '角色', () => showLiteShell('characters')],
         ['api', 'fa-plug', '连接', () => openApiPanel()],
         ['more', 'fa-layer-group', '功能', () => showLiteShell('more')],
+        ['host', 'fa-mobile-screen', '宿主', () => openHostSettingsPanel()],
     ];
     const armNavAutoClose = () => {
         const onOutside = (event) => {
@@ -981,7 +1341,8 @@ function buildLiteShell() {
     // 转圈流畅: 缓存方位表/上帧状态, 每帧只写两张参与淡化的图;
     // 淡化用近线性混合(旧 smoothstep 在关键方位停滞、中间猛窜, 显卡顿)。
     const XZ_YAW_PTS = [[-180, 5], [-90, 0], [-35, 1], [0, 2], [35, 3], [90, 4], [180, 5]];
-    let xzYawSeg = -1, xzYawFront = -1, xzYawShown = 999;
+    let xzYawSeg = -1, xzYawFront = -1;
+    const xzYawOp = [-1, -1, -1, -1, -1, -1]; // 上帧 opacity, 量化后没变就不写 DOM
     const xzApplyYaw = (yaw) => {
         const y = ((yaw + 540) % 360) - 180;
         let seg = XZ_YAW_PTS.length - 2;
@@ -996,17 +1357,18 @@ function buildLiteShell() {
             mascotViewImgs.forEach((im, i) => {
                 const on = i === a[1] || i === b[1];
                 im.style.visibility = on ? 'visible' : 'hidden';
-                if (!on) im.style.opacity = '0';
+                if (!on && xzYawOp[i] !== 0) { xzYawOp[i] = 0; im.style.opacity = '0'; }
             });
         }
-        mascotViewImgs[a[1]].style.opacity = (1 - e).toFixed(3);
-        if (b[1] !== a[1]) mascotViewImgs[b[1]].style.opacity = e.toFixed(3);
+        // opacity 量化到 1/128: 慢转时多数帧数值没变, 跳过写 DOM(旧版每帧写两张图)
+        const oa = Math.round((1 - e) * 128) / 128, ob = Math.round(e * 128) / 128;
+        if (xzYawOp[a[1]] !== oa) { xzYawOp[a[1]] = oa; mascotViewImgs[a[1]].style.opacity = String(oa); }
+        if (b[1] !== a[1] && xzYawOp[b[1]] !== ob) { xzYawOp[b[1]] = ob; mascotViewImgs[b[1]].style.opacity = String(ob); }
         const front = Math.max(0, Math.cos(y * Math.PI / 180));
-        if (Math.abs(front - xzYawFront) > 0.01) {
+        if (Math.abs(front - xzYawFront) > 0.03) {
             xzYawFront = front;
             navToggle.style.setProperty('--xz-frontness', front.toFixed(3));
         }
-        if (Math.abs(y - xzYawShown) > 0.5) { xzYawShown = y; navToggle.dataset.xzYaw = y.toFixed(1); }
     };
     let xzYawBob = 999, xzYawSleep = null;
     const xzYawLoop = (now) => {
@@ -1016,8 +1378,8 @@ function buildLiteShell() {
         const dt = Math.min(50, Math.max(1, now - (xzYawState.last || now)));
         xzYawState.last = now;
         const cls = navToggle.classList;
-        let target = 14 * Math.sin(now / 4800 * Math.PI * 2);
-        let bob = -1.5 + 1.5 * Math.sin(now / 3200 * Math.PI * 2);
+        let target = 8 * Math.sin(now / 7000 * Math.PI * 2); // 待机小幅慢转, 防头晕
+        let bob = -0.8 + 0.8 * Math.sin(now / 4500 * Math.PI * 2);
         if (xzYawState.spinStart) {
             // 850ms 转整圈峰值角速度过高(30fps 时一帧跳 ~28°); 放慢到 1500ms,
             // 正弦缓入缓出峰值仅均速 1.57 倍, 60fps 每帧约 4-6°, 不跳方位。
@@ -1029,15 +1391,16 @@ function buildLiteShell() {
         } else {
             if (cls.contains('is-dragging')) target = xzYawState.dragYaw;
             else if (cls.contains('is-pressed')) target = xzYawState.pressYaw;
-            else if (cls.contains('xz-prog-look')) target = 42 * Math.sin(now / 2600 * Math.PI * 2);
-            else if (cls.contains('xz-prog-typing')) target = 12 * Math.sin(now / 1600 * Math.PI * 2);
+            else if (cls.contains('xz-prog-look')) target = 30 * Math.sin(now / 3600 * Math.PI * 2);
+            else if (cls.contains('xz-prog-typing')) target = 8 * Math.sin(now / 2200 * Math.PI * 2);
             else if (cls.contains('xz-prog-sleep')) { target = 10; bob = 1.5 + Math.sin(now / 4000 * Math.PI * 2); }
-            else if (cls.contains('xz-prog-combo')) target = 58 * Math.sin(now / 1100 * Math.PI * 2);
+            else if (cls.contains('xz-prog-combo')) target = 40 * Math.sin(now / 1400 * Math.PI * 2);
             xzYawState.yaw += (target - xzYawState.yaw) * (1 - Math.exp(-dt / 180));
         }
-        if (Math.abs(bob - xzYawBob) > 0.05) {
-            xzYawBob = bob;
-            mascotViews.style.transform = `translate3d(0, ${bob.toFixed(2)}px, 0)`;
+        const bobQ = Math.round(bob * 10) / 10;
+        if (bobQ !== xzYawBob) {
+            xzYawBob = bobQ;
+            navToggle.style.translate = `0 ${bobQ}px`; // 独立属性, 不与物理层 transform 抢
         }
         const sleeping = cls.contains('xz-prog-sleep');
         if (sleeping !== xzYawSleep) {
@@ -1173,10 +1536,20 @@ function buildLiteShell() {
             const ctx = window.SillyTavern?.getContext?.();
             if (!ctx?.eventSource || !ctx?.eventTypes) return false;
             const et = ctx.eventTypes;
-            ctx.eventSource.on(et.GENERATION_STARTED, () => { window.xzGenerating = true; xzSetMascotState('thinking'); playMascotVideo('typing', 0); showMascotBubble('思考中…'); });
-            if (et.STREAM_TOKEN_RECEIVED) ctx.eventSource.on(et.STREAM_TOKEN_RECEIVED, () => { if (window.xzGenerating) xzSetMascotState('generating'); });
-            ctx.eventSource.on(et.GENERATION_ENDED, () => { window.xzGenerating = false; xzSetMascotState('done', 2600); showMascotBubble('好了！'); });
-            ctx.eventSource.on(et.GENERATION_STOPPED, () => { window.xzGenerating = false; xzSetMascotState('idle'); showMascotBubble('停下啦'); });
+            const pushHost = (st) => { try { xzHostBridge()?.setGenerationStatus?.(st); } catch {} };
+            ctx.eventSource.on(et.GENERATION_STARTED, () => { window.xzGenerating = true; pushHost('thinking'); xzSetMascotState('thinking'); playMascotVideo('typing', 0); showMascotBubble('思考中…'); });
+            if (et.STREAM_TOKEN_RECEIVED) ctx.eventSource.on(et.STREAM_TOKEN_RECEIVED, () => { if (window.xzGenerating) { pushHost('streaming'); xzSetMascotState('generating'); } });
+            if (et.TOOL_CALLS_PERFORMED) ctx.eventSource.on(et.TOOL_CALLS_PERFORMED, () => pushHost('tool'));
+            ctx.eventSource.on(et.GENERATION_ENDED, () => { window.xzGenerating = false; pushHost('done'); xzSetMascotState('done', 2600); showMascotBubble('好了！'); });
+            ctx.eventSource.on(et.GENERATION_STOPPED, () => { window.xzGenerating = false; pushHost('done'); xzSetMascotState('idle'); showMascotBubble('停下啦'); });
+            if (et.MESSAGE_RECEIVED) ctx.eventSource.on(et.MESSAGE_RECEIVED, () => {
+                const local = xzHostLocalSettings();
+                const nb = window.AndroidSystemNotificationBridge;
+                if (local.enableNotification === true) nb?.showNotification?.(JSON.stringify({
+                    notificationId: `st-message-${Date.now()}`, title: '心栈 Lite', body: '您收到了新消息' }));
+                if (local.enableSoundNotification === true) nb?.playAlertSound?.();
+            });
+            xzApplyCompactChat();
             return true;
         } catch { return false; }
     };
@@ -1204,7 +1577,7 @@ function buildLiteShell() {
         } else if (mascotCombo === 2) {
             playMascotAnim('xz-anim-jump'); playMascotVideo('click', 2600);
             showMascotBubble(mascotPhrases[2]);
-        } else if (['panel', 'chatdisplay'].includes(document.body.dataset.xzPage)) {
+        } else if (['panel', 'chatdisplay', 'host'].includes(document.body.dataset.xzPage)) {
             // 功能子页面：点吉祥物直接返回，不弹导航
             playMascotAnim('xz-anim-squash');
             setLiteShellNavCollapsed(true);
@@ -1451,6 +1824,8 @@ function showLiteShell(page = 'home') {
         renderLiteShellCharacters();
     } else if (page === 'api') {
         refreshLiteShellApiPage();
+    } else if (page === 'host') {
+        xzRefreshHostPage();
     }
     syncLiteShellFloats();
 }
@@ -1501,8 +1876,9 @@ function layoutRadialNav() {
     const mascot = document.querySelector('.xz-mascot');
     if (!(nav instanceof HTMLElement) || !(mascot instanceof HTMLElement)) return;
     const rect = mascot.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
+    // 环形中心向屏内收: 小精灵贴角时五钮也有弧面展开, 不压小精灵
+    const cx = Math.min(Math.max(rect.left + rect.width / 2, 118), window.innerWidth - 118);
+    const cy = Math.min(Math.max(rect.top + rect.height / 2, 118), window.innerHeight - 118);
     nav.style.setProperty('--xz-nav-cx', `${cx}px`);
     nav.style.setProperty('--xz-nav-cy', `${cy}px`);
     const items = [...nav.querySelectorAll('.sillydroid-lite-shell-nav-item')];
@@ -1510,19 +1886,24 @@ function layoutRadialNav() {
     const itemR = 34;
     // 候选角度：优先朝屏幕内侧展开
     const inward = Math.atan2(window.innerHeight / 2 - cy, window.innerWidth / 2 - cx);
-    const spreads = [0, -0.72, 0.72, -1.44, 1.44, -2.16, 2.16, Math.PI];
+    const spreads = [0, -0.62, 0.62, -1.24, 1.24, -1.86, 1.86];
     const chosen = [];
+    const chosenPts = [];
     for (const item of items) {
         let placed = null;
-        for (const offset of spreads) {
-            const angle = inward + offset;
-            if (chosen.some(a => Math.abs(a - angle) < 0.6)) continue;
-            const x = cx + Math.cos(angle) * radius;
-            const y = cy + Math.sin(angle) * radius;
-            if (x < itemR + 4 || x > window.innerWidth - itemR - 4
-                || y < itemR + 4 || y > window.innerHeight - itemR - 4) continue;
-            placed = { angle, x, y };
-            break;
+        for (const r of [radius, 112, 82]) {
+            for (const offset of spreads) {
+                const angle = inward + offset;
+                const x = cx + Math.cos(angle) * r;
+                const y = cy + Math.sin(angle) * r;
+                if (x < itemR + 4 || x > window.innerWidth - itemR - 4
+                    || y < itemR + 4 || y > window.innerHeight - itemR - 4) continue;
+                if (chosenPts.some(pt => Math.hypot(pt.x - x, pt.y - y) < 59)) continue;
+                if (Math.hypot(rect.left + rect.width / 2 - x, rect.top + rect.height / 2 - y) < 78) continue;
+                placed = { angle, x, y };
+                break;
+            }
+            if (placed) break;
         }
         if (!placed) {
             const angle = inward + chosen.length * 0.72;
@@ -1533,6 +1914,7 @@ function layoutRadialNav() {
             };
         }
         chosen.push(placed.angle);
+        chosenPts.push(placed);
         item.style.transform = `translate(${placed.x - cx}px, ${placed.y - cy}px) translate(-50%, -50%)`;
     }
 }
@@ -2626,7 +3008,7 @@ function xzChatClean() {
     const mk = (label, fn) => { const b = liteShellEl('button', 'xz-welcome-btn', label); b.type = 'button'; b.addEventListener('click', fn); row.appendChild(b); };
     mk('连接 API', () => openApiPanel());
     mk('选角色', () => showLiteShell('characters'));
-    mk('扩展插件', () => openTavernDrawer(liteShellDrawerTargets.extensions));
+    mk('扩展插件', openExtensionsPanel);
     card.appendChild(row);
     chat.prepend(card);
 }
@@ -2642,7 +3024,99 @@ function xzNoBrand() {
     const vd = document.getElementById('version_display');
     if (vd && /SillyTavern/i.test(vd.textContent)) vd.textContent = vd.textContent.replace(/SillyTavern/g, '心栈 Lite');
 }
+
+// xz-persona: 用户身份页重排(中文标签,布局在 CSS xz-persona-layout 段)
+function xzPersonaPanel() {
+    const root = document.getElementById('PersonaManagement');
+    if (!root) return;
+    root.classList.add('xz-persona');
+    root.querySelectorAll('.xz-inline-row').forEach(row => row.replaceWith(...row.childNodes));
+    const map = {
+        'Persona Management': '身份管理', 'Usage Stats': '使用统计', 'Backup': '备份', 'Restore': '恢复',
+        'Create': '新建', 'Current Persona': '当前身份', 'Persona Description': '身份描述',
+        'Position': '插入位置', 'Connections': '绑定', 'Default': '默认', 'Character': '角色', 'Chat': '聊天',
+        'Global Settings': '全局设置', 'More...': '更多…', 'Link to Persona Lorebook': '关联身份世界书',
+        'None (disabled)': '不插入', 'In Story String / Prompt Manager': '提示词管理器',
+        "Top of Author's Note": '作者注释顶部', "Bottom of Author's Note": '作者注释底部',
+        'In-chat @ Depth': '聊天内指定深度', 'Depth:': '深度', 'Role:': '角色',
+        'System': '系统', 'User': '用户', 'Assistant': '助手',
+        'Show notifications on switching personas': '切换身份时提示',
+        'Allow multiple persona connections per character': '一个角色可绑定多个身份',
+        'Auto-lock a chosen persona to the chat': '选身份后自动绑定当前聊天',
+        '[Unnamed Persona]': '未命名身份', '[No description]': '暂无描述',
+    };
+    root.querySelectorAll('h3 span,h4,h5,span,div,option,label,small').forEach(el => {
+        if (el.children.length) return;
+        const t = el.textContent.trim();
+        if (map[t]) el.textContent = map[t];
+    });
+    root.querySelectorAll('*').forEach(el => {
+        if (el.children.length) return;
+        const t = el.textContent.trim();
+        if (/^\d+ \/ page$/.test(t)) el.textContent = t.replace('/ page', '/ 页');
+        if (t.startsWith('[No character connections')) el.textContent = '暂无绑定。点上方按钮绑定此身份。';
+        if (t === 'Tokens') el.textContent = '词元';
+    });
+    const search = document.getElementById('persona_search_bar');
+    if (search) search.placeholder = '搜索身份';
+    const desc = document.getElementById('persona_description');
+    if (desc) desc.placeholder = '例如：[{{user}} 是一名 28 岁的旅行者。]';
+    const labels = { persona_rename_button: '改名', sync_name_button: '同步名', persona_lore_button: '世界书', persona_set_image_button: '换头像', persona_duplicate_button: '复制', persona_delete_button: '删除' };
+    for (const [id, text] of Object.entries(labels)) {
+        const btn = document.getElementById(id);
+        if (!btn || btn.querySelector('.xz-persona-label')) continue;
+        btn.querySelector('.xz-icon-label')?.remove();
+        const span = document.createElement('span');
+        span.className = 'xz-persona-label';
+        span.textContent = text;
+        btn.appendChild(span);
+        btn.classList.add('xz-persona-btn');
+    }
+}
+
+
+// xz-ext-names: 扩展管理页内置扩展中文显示名(只改显示,原名小字保留,内部名/数据不动)
+const XZ_BUILTIN_EXT_NAMES = {
+    'Assets': '资源下载',
+    'Data Bank (Chat Attachments)': '数据银行（聊天附件）',
+    'Image Captioning': '图片识别',
+    'Connection Profiles': '连接配置',
+    'Character Expressions': '角色表情',
+    'Gallery': '图库',
+    'Summarize': '自动总结',
+    'Quick Replies': '快捷回复',
+    'Regex': '正则表达式',
+    'Image Generation': '图片生成',
+    'Token Counter': '词元计数',
+    'Chat Translation': '聊天翻译',
+    'TTS': '语音朗读',
+    'Vector Storage': '向量存储',
+};
+function xzExtensionNames() {
+    document.querySelectorAll('.extension_block .extension_name').forEach((nameEl) => {
+        if (nameEl.dataset.xzExtNameDone) return;
+        const block = nameEl.closest('.extension_block');
+        // 只动内置扩展:系统图标 fa-cog;第三方同名扩展不改
+        if (!block?.querySelector('.extension_icon .fa-cog')) return;
+        const original = nameEl.textContent.trim();
+        const zh = XZ_BUILTIN_EXT_NAMES[original];
+        if (!zh) return;
+        nameEl.dataset.xzExtNameDone = '1';
+        nameEl.dataset.xzOriginalName = original;
+        nameEl.textContent = '';
+        const main = document.createElement('span');
+        main.className = 'xz-ext-name-zh';
+        main.textContent = zh;
+        const sub = document.createElement('span');
+        sub.className = 'xz-ext-name-original';
+        sub.textContent = original;
+        nameEl.append(main, sub);
+    });
+}
+
 function xzTidyPanels() {
+    xzExtensionNames();
+    xzPersonaPanel();
     xzNoBrand();
     const sliderTip = document.getElementById('clickSlidersTips');
     if (sliderTip && sliderTip.textContent.trim() !== '点滑杆数字可手动输入') sliderTip.textContent = '点滑杆数字可手动输入';
@@ -2664,26 +3138,6 @@ function xzTidyPanels() {
         hint.textContent = '下面框里 {{...}} 开头的是提示词模板代码，决定发给模型的内容拼装方式，一般不用改、不要删。';
         storyString.before(hint);
     }
-    // 已废弃的 Extras API 区块：收进折叠，不占新手视线
-    const status = document.getElementById('extensions_status');
-    const headerRow = status?.closest('.flex-container')?.parentElement;
-    if (headerRow instanceof HTMLElement && !headerRow.dataset.xzTidied) {
-        headerRow.dataset.xzTidied = '1';
-        const block = [headerRow];
-        let next = headerRow.nextElementSibling;
-        while (next && block.length < 4) {
-            block.push(next);
-            if (next.querySelector?.('#extensions_url, #extensions_api_key')) break;
-            next = next.nextElementSibling;
-        }
-        const details = document.createElement('details');
-        details.className = 'xz-deprecated-block';
-        const summary = document.createElement('summary');
-        summary.textContent = '已废弃的 Extras API（一般不用）';
-        details.appendChild(summary);
-        headerRow.before(details);
-        for (const el of block) details.appendChild(el);
-    }
 }
 
 function xzBoot() {
@@ -2702,7 +3156,7 @@ function xzBoot() {
         window.clearTimeout(xzLabelTimer);
         xzLabelTimer = window.setTimeout(() => {
             xzChatClean();
-            if (document.body.dataset.xzPage === 'panel' || getOpenTavernDrawer()) xzTidyPanels();
+            if (document.body.dataset.xzPage === 'panel' || getOpenTavernDrawer() || document.querySelector('.extension_block .extension_name:not([data-xz-ext-name-done])')) xzTidyPanels();
         }, 600);
     }).observe(document.body, { childList: true, subtree: true });
     applyChatDisplaySettings();
