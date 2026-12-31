@@ -447,7 +447,8 @@ export class ConnectionManagerRequestService {
      * @returns {Promise<import('../custom-request.js').ExtractedData | (() => AsyncGenerator<import('../custom-request.js').StreamResponse>)>} If not streaming, returns extracted data; if streaming, returns a function that creates an AsyncGenerator
      */
     static async sendRequest(profileId, prompt, maxTokens, custom = this.defaultSendRequestParams, overridePayload = {}) {
-        const { stream, signal, extractData, includePreset, includeInstruct, instructSettings } = { ...this.defaultSendRequestParams, ...custom };
+        const { stream, signal, extractData, includeInstruct, instructSettings } = { ...this.defaultSendRequestParams, ...custom };
+        const includePreset = !!custom.includePreset && !!oai_settings.bind_preset_to_connection; // Lite: 联动关时后台调用不带预设
 
         const context = SillyTavern.getContext();
         if (context.extensionSettings.disabledExtensions.includes('connection-manager')) {

@@ -517,7 +517,7 @@ const default_settings = {
     request_image_resolution: '',
     seed: -1,
     n: 1,
-    bind_preset_to_connection: true,
+    bind_preset_to_connection: false,
     extensions: {},
 };
 
@@ -4424,6 +4424,8 @@ function loadOpenAISettings(data, settings) {
     }
 
     $(`#settings_preset_openai option[value="${openai_setting_names[oai_settings.preset_settings_openai]}"]`).prop('selected', true);
+    // Lite: 模型联动默认关，用户没手动开过就强制关，防止旧设置残留联动
+    try { if (!localStorage.getItem('xz-preset-bind-user')) oai_settings.bind_preset_to_connection = false; } catch {}
     $('#bind_preset_to_connection').prop('checked', oai_settings.bind_preset_to_connection);
     $('#openai_external_category').toggle(oai_settings.show_external_models);
     $('.reverse_proxy_warning').toggle(oai_settings.reverse_proxy !== '');
