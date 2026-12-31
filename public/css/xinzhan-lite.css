@@ -2829,9 +2829,9 @@ html.xz-active #xz-app { height: 100dvh !important; }
         padding: 0 !important;
     }
     html.xz-active #top-settings-holder .drawer-content #openai_api-presets .xz-icon-labeled {
-        width: 44px !important;
+        width: auto !important;
         height: 32px !important;
-        min-width: 44px !important;
+        min-width: 0 !important;
         min-height: 32px !important;
         margin: 0 !important;
         padding: 0 !important;
@@ -3267,4 +3267,27 @@ html.xz-active #xz-app { height: 100dvh !important; }
     }
     html.xz-active .xz-welcome-btn:first-child { background: #ff8a3d !important; color: #1a1208 !important; border-color: #ff8a3d !important; }
     html.xz-active #sillydroid-lite-shell-back { display: none !important; }
+}
+/* ── 真机溢出修复：大字体/窄屏下按钮行收缩不溢出 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active body[data-xz-page="panel"] .drawer-content { overflow-x: hidden !important; max-width: 100vw !important; box-sizing: border-box !important; }
+    html.xz-active #openai_api-presets, html.xz-active #range_block_openai, html.xz-active #completion_prompt_manager { max-width: 100% !important; min-width: 0 !important; overflow-x: hidden !important; box-sizing: border-box !important; }
+    html.xz-active #openai_api-presets .xz-preset-actions { flex-wrap: nowrap !important; overflow: hidden !important; }
+    html.xz-active #openai_api-presets .xz-preset-actions > .menu_button { flex: 1 1 0 !important; min-width: 0 !important; overflow: hidden !important; padding: 0 1px !important; }
+    html.xz-active #openai_api-presets .xz-preset-actions > .menu_button:first-child { flex: 1.9 1 0 !important; }
+    html.xz-active #openai_api-presets .xz-preset-actions .xz-icon-label { font-size: clamp(10px, 3.2vw, 13px) !important; }
+    html.xz-active #completion_prompt_manager .completion_prompt_manager_footer { grid-template-columns: minmax(0, 1.35fr) repeat(6, minmax(0, 1fr)) !important; overflow: hidden !important; }
+    html.xz-active #completion_prompt_manager .completion_prompt_manager_footer > select { font-size: clamp(10px, 3.2vw, 13px) !important; text-overflow: ellipsis !important; }
+    html.xz-active #completion_prompt_manager .completion_prompt_manager_footer > .menu_button { overflow: hidden !important; padding: 0 1px !important; }
+    html.xz-active #completion_prompt_manager .completion_prompt_manager_footer .xz-icon-label { font-size: clamp(10px, 3.2vw, 13px) !important; white-space: nowrap !important; }
+    html.xz-active .xz-fold-head, html.xz-active .xz-preset-tab { min-width: 0 !important; flex: 1 1 0 !important; overflow: hidden !important; font-size: clamp(11px, 3.6vw, 14px) !important; padding-left: 2px !important; padding-right: 2px !important; white-space: nowrap !important; }
+    html.xz-active body[data-xz-page="panel"] #options { display: none !important; }
+}
+@media screen and (max-width: 800px) {
+    html.xz-active #openai_api-presets .xz-preset-actions { display: flex !important; }
+    html.xz-active #openai_api-presets .xz-preset-actions > .menu_button { width: auto !important; max-width: none !important; }
+}
+@media screen and (max-width: 800px) {
+    html.xz-active body[data-xz-page="panel"] #openai_api-presets .xz-preset-actions > .menu_button.xz-icon-labeled { min-width: 0 !important; flex-basis: 0 !important; }
+    html.xz-active body[data-xz-page="panel"] #completion_prompt_manager .completion_prompt_manager_footer > .menu_button.xz-icon-labeled { min-width: 0 !important; }
 }
