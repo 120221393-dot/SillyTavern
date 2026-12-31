@@ -3745,3 +3745,36 @@ html.xz-active #xz-app { height: 100dvh !important; }
         html.xz-active .xz-mascot img { animation: none !important; rotate: y 0deg; }
     }
 }
+
+/* xz-mascot-redo: 多方位原图交叉淡化。六图同画布同基线叠放，
+   JS 按 yaw 改 opacity；关旧纸片 rotateY 动画，比例锁死不变形。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-mascot-views {
+        position: absolute !important;
+        inset: 0 !important;
+        display: block !important;
+        pointer-events: none !important;
+        transform-origin: center center !important;
+        filter: drop-shadow(0 4px 10px rgba(6, 20, 28, 0.35));
+    }
+    html.xz-active .xz-mascot .xz-mascot-views img {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important; height: 100% !important;
+        object-fit: contain !important;
+        animation: none !important;
+        rotate: none !important;
+        transition: none !important;
+        pointer-events: none !important;
+    }
+    /* 心核光只在正面附近亮，转到侧面/背面自然熄灭 */
+    html.xz-active .xz-mascot .xz-core-glow { opacity: calc(0.55 * var(--xz-frontness, 1)) !important; }
+    html.xz-active .xz-mascot.xz-state-thinking .xz-core-glow { opacity: calc(0.65 * var(--xz-frontness, 1)) !important; }
+    html.xz-active .xz-mascot.xz-state-generating .xz-core-glow { opacity: calc(0.92 * var(--xz-frontness, 1)) !important; }
+    html.xz-active .xz-mascot.xz-state-done .xz-core-glow { opacity: calc(0.95 * var(--xz-frontness, 1)) !important; }
+    html.xz-active .xz-mascot.xz-state-error .xz-core-glow { opacity: calc(0.1 * var(--xz-frontness, 1)) !important; }
+    html.xz-active .xz-mascot.xz-state-error .xz-mascot-views { filter: brightness(0.72) saturate(0.8) !important; }
+    @media (prefers-reduced-motion: reduce) {
+        html.xz-active .xz-mascot .xz-mascot-views { transition: none !important; }
+    }
+}
