@@ -3209,3 +3209,278 @@ html.xz-active #xz-app { height: 100dvh !important; }
     html.xz-active #completion_prompt_manager .completion_prompt_manager_footer > input.xz-entry-search::placeholder { color: #9aa3b2 !important; }
     html.xz-active #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt.xz-search-hidden { display: none !important; }
 }
+
+/* ── API 页 api快捷工具样式：深色卡片 + 左标签右控件行 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick { padding: 8px !important; box-sizing: border-box !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile,
+    html.xz-active #rm_api_block.xz-api-quick #openai_api {
+        background: #14161c !important; border: 1px solid #2b303d !important; border-radius: 16px !important;
+        padding: 12px !important; margin: 0 0 10px !important; box-sizing: border-box !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row {
+        display: grid !important; grid-template-columns: 56px minmax(0, 1fr) !important;
+        align-items: center !important; gap: 8px !important; margin: 0 0 10px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h4 {
+        font-size: 15px !important; font-weight: 700 !important; color: #f2f3f5 !important;
+        margin: 0 !important; white-space: nowrap !important; max-width: none !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick select,
+    html.xz-active #rm_api_block.xz-api-quick input.text_pole {
+        height: 44px !important; min-height: 44px !important; border-radius: 10px !important;
+        background: #101216 !important; border: 1px solid #2b303d !important; color: #f2f3f5 !important;
+        padding: 0 12px !important; box-sizing: border-box !important; width: 100% !important; min-width: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .menu_button {
+        height: 44px !important; min-height: 44px !important; border-radius: 10px !important;
+        background: #1d212b !important; border: 1px solid #2b303d !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile .flex-container { flex-wrap: wrap !important; gap: 6px !important; }
+    html.xz-active #rm_api_block.xz-api-quick #connection_profiles { flex: 1 1 100% !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile .menu_button { flex: 1 1 0 !important; min-width: 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick #title_api { font-size: 15px !important; font-weight: 700 !important; margin: 4px 0 8px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-note { color: #9aa3b2 !important; font-size: 12px !important; margin-top: 8px !important; }
+    html.xz-active #rm_api_block.xz-api-quick small { color: #9aa3b2 !important; }
+}
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block .xz-inline-row { grid-template-columns: 56px minmax(0, 1fr) !important; }
+    html.xz-active #rm_api_block.xz-api-quick #xz-model-sort-btn { height: 44px !important; white-space: nowrap !important; }
+}
+
+@media screen and (max-width: 800px) {
+    /* 配置/类型/密钥：标签左输入框右同行 */
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h3 {
+        font-size: 15px !important; font-weight: 700 !important; color: #f2f3f5 !important;
+        margin: 0 !important; white-space: nowrap !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-type-row { margin: 0 12px 10px !important; }
+    html.xz-active #rm_api_block.xz-api-quick #connection_profiles,
+    html.xz-active #rm_api_block.xz-api-quick #custom_credential_select { height: 44px !important; min-height: 44px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile > .flex-container.alignItemsBaseline:not(:has(h3)) { display: none !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block {
+        display: grid !important; grid-template-columns: 56px minmax(0, 1fr) !important;
+        column-gap: 8px !important; align-items: center !important; margin: 0 0 10px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > h4 {
+        grid-column: 1 !important; font-size: 15px !important; font-weight: 700 !important;
+        color: #f2f3f5 !important; margin: 0 !important; white-space: nowrap !important; max-width: none !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_credential_binding { grid-column: 2 !important; min-width: 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .flex-container,
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .neutral_warning { grid-column: 1 / -1 !important; min-width: 0 !important; }
+    /* 密钥选择框隐藏时，密钥输入框直接跟在标签右边 */
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block:has(> #custom_credential_binding.displayNone) > .flex-container { grid-column: 2 !important; }
+}
+
+/* ── API 页输入框排列整理：标签左齐 / 输入右齐 / 高度间距统一 / 说明对齐输入列 / 按钮行均分 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick *,
+    html.xz-active #rm_api_block.xz-api-quick *::before,
+    html.xz-active #rm_api_block.xz-api-quick *::after { box-sizing: border-box !important; }
+    /* 类型行与卡片内行同列：标签 x 与输入右边缘和卡片内一致 */
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-type-row { margin: 0 13px 10px !important; }
+    /* 所有标签行统一：56px 标签列 + 8px 间隔 + 10px 行距 */
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row {
+        grid-template-columns: 56px minmax(0, 1fr) !important;
+        column-gap: 8px !important; margin: 0 0 10px !important; padding: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h3,
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h4,
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > h4 {
+        width: 56px !important; max-width: 56px !important; margin: 0 !important; padding: 0 !important;
+        font-size: 15px !important; line-height: 1.3 !important; text-align: left !important;
+    }
+    /* 所有输入/下拉统一 44px 高、15px 字、右边缘齐平 */
+    html.xz-active #rm_api_block.xz-api-quick select,
+    html.xz-active #rm_api_block.xz-api-quick input.text_pole,
+    html.xz-active #rm_api_block.xz-api-quick #model_custom_select,
+    html.xz-active #rm_api_block.xz-api-quick #custom_prompt_post_processing {
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        height: 44px !important; min-height: 44px !important; max-height: 44px !important;
+        margin: 0 !important; padding: 0 12px !important;
+        font-size: 15px !important; line-height: 44px !important; border-radius: 10px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick select { padding-right: 32px !important; }
+    /* 说明小字统一对齐输入列（56+8），字号行距一致 */
+    html.xz-active #rm_api_block.xz-api-quick #custom_endpoint_block > div:has(> small) {
+        padding-left: 64px !important; margin: -4px 0 10px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_credential_info {
+        display: block !important; margin: 6px 0 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick small,
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-note,
+    html.xz-active #rm_api_block.xz-api-quick .neutral_warning {
+        font-size: 12px !important; line-height: 1.5 !important; color: #9aa3b2 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-note { margin: 10px 0 0 !important; padding: 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block { row-gap: 8px !important; margin: 0 0 10px !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .neutral_warning {
+        grid-column: 1 / -1 !important; padding-left: 64px !important; margin: 0 !important;
+    }
+    /* 密钥输入行收进输入列，与上方选择框左右边缘齐平 */
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .flex-container {
+        grid-column: 2 !important; display: flex !important; gap: 8px !important;
+        margin: 0 !important; padding: 0 !important; min-width: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #api_key_custom { flex: 1 1 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick .manage-api-keys {
+        flex: 0 0 52px !important; width: 52px !important; margin: 0 !important;
+    }
+    /* 选择行：下拉在前，排序按钮在输入框后面（右侧） */
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block .xz-inline-row {
+        grid-template-columns: 56px minmax(0, 1fr) !important; column-gap: 8px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #xz-model-sort-btn {
+        margin: 0 !important; padding: 0 12px !important; height: 44px !important; min-height: 44px !important;
+    }
+    /* 配置操作按钮行：均分填满，左右边缘与输入框齐平 */
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile .flex-container:has(> .menu_button) {
+        display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; margin: 0 !important; padding: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile .menu_button {
+        flex: 1 1 0 !important; min-width: 0 !important; margin: 0 !important;
+    }
+    /* 连接按钮行：均分填满整行 */
+    html.xz-active #rm_api_block.xz-api-quick #openai_api > .flex-container.flex {
+        display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; margin: 0 !important; padding: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #openai_api > .flex-container.flex > .menu_button {
+        flex: 1 1 0 !important; min-width: 0 !important; margin: 0 !important;
+        padding: 0 4px !important; white-space: nowrap !important; overflow: hidden !important;
+        font-size: clamp(12px, 3.6vw, 14px) !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick .online_status { margin: 10px 0 0 !important; padding: 0 !important; }
+    /* 底部自动连接行：与卡片同列，不溢出 */
+    html.xz-active #rm_api_block.xz-api-quick > .flex-container.spaceBetween {
+        display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+        gap: 6px 12px !important; margin: 0 !important; padding: 0 13px 4px !important; width: 100% !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick > .flex-container.spaceBetween .checkbox_label {
+        margin: 0 !important; padding: 0 !important; font-size: 14px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #viewSecrets {
+        margin: 0 0 0 auto !important; font-size: 14px !important; white-space: nowrap !important;
+    }
+}
+
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row.xz-api-type-row { margin: 0 13px 10px !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_endpoint_block > div:has(> small) > small {
+        display: block !important; width: 100% !important; margin: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block { align-items: start !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > h4 { padding-top: 12px !important; }
+}
+
+/* ── API 页紧凑：输入框贴近标签、高度收小 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile,
+    html.xz-active #rm_api_block.xz-api-quick #openai_api { padding: 10px !important; margin: 0 0 8px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row,
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block .xz-inline-row {
+        grid-template-columns: 40px minmax(0, 1fr) !important;
+        column-gap: 4px !important; margin: 0 0 6px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block .xz-inline-row {
+        grid-template-columns: 40px minmax(0, 1fr) !important;
+    }
+    /* 选择行控件容器：下拉在前、排序按钮在框后，右边缘与其它输入框齐平 */
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block .xz-inline-row > .flex-container {
+        display: flex !important; gap: 4px !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #model_custom_select { flex: 1 1 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick #xz-model-sort-btn { flex: 0 0 auto !important; margin: 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row.xz-api-type-row { margin: 0 11px 6px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h3,
+    html.xz-active #rm_api_block.xz-api-quick .xz-inline-row > h4,
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > h4 {
+        width: 40px !important; max-width: 40px !important; font-size: 14px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block {
+        grid-template-columns: 40px minmax(0, 1fr) !important;
+        column-gap: 4px !important; row-gap: 6px !important; margin: 0 0 6px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > h4 { padding-top: 9px !important; }
+    html.xz-active #rm_api_block.xz-api-quick select,
+    html.xz-active #rm_api_block.xz-api-quick input.text_pole,
+    html.xz-active #rm_api_block.xz-api-quick #model_custom_select,
+    html.xz-active #rm_api_block.xz-api-quick #custom_prompt_post_processing,
+    html.xz-active #rm_api_block.xz-api-quick #connection_profiles,
+    html.xz-active #rm_api_block.xz-api-quick #custom_credential_select {
+        height: 36px !important; min-height: 36px !important; max-height: 36px !important;
+        padding: 0 10px !important; font-size: 14px !important; line-height: 36px !important; border-radius: 8px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick select { padding-right: 28px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .menu_button,
+    html.xz-active #rm_api_block.xz-api-quick #xz-model-sort-btn {
+        height: 36px !important; min-height: 36px !important; border-radius: 8px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_endpoint_block > div:has(> small) {
+        padding-left: 44px !important; margin: -2px 0 6px !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .neutral_warning { padding-left: 44px !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-note { margin: 6px 0 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick .online_status { margin: 6px 0 0 !important; }
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-profile .flex-container:has(> .menu_button),
+    html.xz-active #rm_api_block.xz-api-quick #openai_api > .flex-container.flex,
+    html.xz-active #rm_api_block.xz-api-quick #custom_key_block > .flex-container { gap: 6px !important; }
+}
+
+/* ── API 模型区：合并一行 + 卡片网格列表 ── */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_select_block.xz-model-select-hidden { display: none !important; }
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_id_block .xz-inline-row > .flex-container {
+        display: flex !important; gap: 4px !important; margin: 0 !important; padding: 0 !important; min-width: 0 !important;
+    }
+    html.xz-active #rm_api_block.xz-api-quick #custom_model_id { flex: 1 1 0 !important; min-width: 0 !important; }
+    html.xz-active #xz-model-list { margin: 0 0 6px 44px !important; }
+    html.xz-active #xz-model-list .xz-model-tabs { display: flex !important; gap: 6px !important; margin: 0 0 6px !important; }
+    html.xz-active #xz-model-list .xz-model-tab {
+        flex: 1 1 0 !important; height: 36px !important; border-radius: 8px !important;
+        background: #1d212b !important; color: #9aa3b2 !important; border: 1px solid #2b303d !important;
+        font-size: 14px !important; cursor: pointer !important;
+    }
+    html.xz-active #xz-model-list .xz-model-tab.is-active {
+        background: rgba(255,138,61,.18) !important; color: #ffb37a !important; border-color: #ff8a3d !important; font-weight: 700 !important;
+    }
+    html.xz-active #xz-model-list .xz-model-search {
+        width: 100% !important; height: 36px !important; min-height: 36px !important; margin: 0 0 6px !important;
+        padding: 0 10px !important; font-size: 14px !important; border-radius: 8px !important; box-sizing: border-box !important;
+    }
+    html.xz-active #xz-model-list .xz-model-grid {
+        display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important;
+        max-height: 330px !important; overflow-y: auto !important; padding-right: 2px !important;
+    }
+    html.xz-active #xz-model-list .xz-model-card {
+        display: flex !important; align-items: center !important; gap: 6px !important;
+        background: #1d212b !important; border: 1px solid #2b303d !important; border-radius: 10px !important;
+        padding: 8px !important; cursor: pointer !important; min-width: 0 !important;
+    }
+    html.xz-active #xz-model-list .xz-model-card.is-selected {
+        border-color: #ff8a3d !important; background: rgba(255,138,61,.16) !important;
+    }
+    html.xz-active #xz-model-list .xz-model-star {
+        flex: 0 0 auto !important; background: none !important; border: none !important; padding: 2px !important;
+        color: #5b6474 !important; font-size: 16px !important; line-height: 1 !important; cursor: pointer !important;
+    }
+    html.xz-active #xz-model-list .xz-model-star.is-fav { color: #ffb02e !important; }
+    html.xz-active #xz-model-list .xz-model-name {
+        font-size: 13px !important; line-height: 1.35 !important; color: #f2f3f5 !important;
+        word-break: break-all !important; min-width: 0 !important;
+    }
+    html.xz-active #xz-model-list .xz-model-empty { color: #9aa3b2 !important; font-size: 12px !important; padding: 8px 2px !important; }
+}
+
+/* API 页：删配置与 URL 下面的解释小字 */
+@media screen and (max-width: 800px) {
+    html.xz-active #rm_api_block.xz-api-quick .xz-api-note,
+    html.xz-active #rm_api_block.xz-api-quick #custom_endpoint_block > div:has(> small) { display: none !important; }
+}
+
+/* API 页：模型卡片列表默认隐藏，点模型输入框展开 */
+@media screen and (max-width: 800px) {
+    html.xz-active #xz-model-list { display: none !important; }
+    html.xz-active #xz-model-list.is-open { display: block !important; }
+}

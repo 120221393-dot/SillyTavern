@@ -1788,12 +1788,7 @@ function xzApiPanel() {
     const profileBlock = profiles?.closest('.wide100p');
     if (profileBlock instanceof HTMLElement) {
         profileBlock.classList.add('xz-api-section', 'xz-api-profile');
-        if (!profileBlock.querySelector('.xz-api-note')) {
-            const note = document.createElement('div');
-            note.className = 'xz-api-note';
-            note.textContent = '选一套已保存的连接，或点「新建」保存当前填写。模型预设在「模型设置（预设）」里单独选，两边互不联动。';
-            profileBlock.appendChild(note);
-        }
+        profileBlock.querySelector('.xz-api-note')?.remove();
     }
     // ? 说明外链在 WebView 里会跳走/空白，拦下改气泡说明
     block.querySelectorAll('.notes-link').forEach((link) => {
@@ -1806,7 +1801,42 @@ function xzApiPanel() {
     });
     // 2) API 类型：标题改直白，聊天补全框紧跟其后
     const titleApi = document.getElementById('title_api');
-    if (titleApi && titleApi.textContent.trim() === 'API') titleApi.textContent = 'API 类型';
+    if (titleApi) titleApi.textContent = '类型';
+    // api快捷工具样式：左短标签右控件，标签改短词
+    block.classList.add('xz-api-quick');
+    const shortLabels = [
+        ['chat_completion_source', '格式'],
+        ['custom_api_url_text', 'URL'],
+        ['api_key_custom', '密钥'],
+        ['custom_model_id', '模型'],
+        ['model_custom_select', '选择'],
+        ['custom_prompt_post_processing', '参数'],
+    ];
+    for (const [id, label] of shortLabels) {
+        const el = document.getElementById(id);
+        const h = el?.closest('.xz-inline-row')?.querySelector('h4')
+            || el?.closest('div[id]')?.querySelector(':scope > h4')
+            || el?.parentElement?.querySelector(':scope > h4');
+        if (h && h.textContent.trim() !== label) h.textContent = label;
+    }
+    const profileTitle = profileBlock?.querySelector('h3');
+    if (profileTitle && profileTitle.textContent.trim() !== '配置') profileTitle.textContent = '配置';
+    // 配置/类型：标签左、输入框右同行，和格式/URL 一致
+    if (profileBlock instanceof HTMLElement && profileTitle && profiles && !profiles.closest('.xz-api-label-row')) {
+        const row = document.createElement('div');
+        row.className = 'xz-inline-row xz-api-label-row';
+        profileBlock.prepend(row);
+        row.append(profileTitle, profiles);
+        const spinner = document.getElementById('connection_profile_spinner');
+        if (spinner) profileTitle.appendChild(spinner);
+    }
+    const mainApiBlock = document.getElementById('main-API-selector-block');
+    if (titleApi && mainApiBlock && !titleApi.closest('.xz-api-label-row')) {
+        const row = document.createElement('div');
+        row.className = 'xz-inline-row xz-api-label-row xz-api-type-row';
+        titleApi.before(row);
+        row.append(titleApi, mainApiBlock);
+    }
     document.getElementById('main-API-selector-block')?.classList.add('xz-api-section');
     document.getElementById('openai_api')?.classList.add('xz-api-section');
     // 3) 预设与连接解绑：默认关；用户在预设页手动打开后尊重其选择
@@ -1868,7 +1898,7 @@ function xzApiPanel() {
         sortBtn.type = 'button';
         sortBtn.id = 'xz-model-sort-btn';
         sortBtn.className = 'menu_button xz-model-sort';
-        modelTitle.after(sortBtn);
+        modelSelect.after(sortBtn);
         sortBtn.addEventListener('click', () => {
             const idx = modes.findIndex(([m]) => m === mode);
             mode = modes[(idx + 1) % modes.length][0];
@@ -1883,6 +1913,134 @@ function xzApiPanel() {
         if (mode !== 'default') applySort();
     }
     sortBtn.textContent = modes.find(([m]) => m === mode)[1];
+    // 排序按钮放在模型选择框后面（右侧）；旧顺序（按钮在框前）也一并纠正
+    if (sortBtn.nextElementSibling === modelSelect) {
+        modelSelect.after(sortBtn);
+    }
+    xzModelList(block, modelSelect, sortBtn, applySort);
+}
+
+// 模型区：模型+选择合并一行，卡片网格列表（收藏/全部、搜索、星标），拉取模型按钮
+function xzModelList(block, modelSelect, sortBtn, applySort) {
+    const modelInput = document.getElementById('custom_model_id');
+    const modelBlock = document.getElementById('custom_model_id_block');
+    const selectBlock = document.getElementById('custom_model_select_block');
+    if (!(modelInput instanceof HTMLInputElement) || !modelBlock || !selectBlock) return;
+    // 合并：选择行隐藏（原 select 保留供原逻辑/密钥池合并模型），排序按钮移到模型输入框后面
+    selectBlock.classList.add('xz-model-select-hidden');
+    if (sortBtn.parentElement !== modelInput.parentElement) modelInput.after(sortBtn);
+    if (modelInput.placeholder !== '选择或输入模型') modelInput.placeholder = '选择或输入模型';
+    // 连接前面加拉取模型：触发原连接/拉模型逻辑
+    const connectBtn = document.getElementById('api_button_openai');
+    if (connectBtn && !document.getElementById('xz-fetch-models-btn')) {
+        const fetchBtn = document.createElement('div');
+        fetchBtn.id = 'xz-fetch-models-btn';
+        fetchBtn.className = 'menu_button menu_button_icon interactable';
+        fetchBtn.textContent = '拉取模型';
+        fetchBtn.title = '连接并拉取可用模型列表';
+        fetchBtn.addEventListener('click', () => connectBtn.click());
+        connectBtn.before(fetchBtn);
+    }
+    let panel = document.getElementById('xz-model-list');
+    if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'xz-model-list';
+        panel.innerHTML = '<div class="xz-model-tabs">'
+            + '<button type="button" class="xz-model-tab" data-tab="fav">★ 收藏 <span class="xz-model-count"></span></button>'
+            + '<button type="button" class="xz-model-tab" data-tab="all">☁ 全部 <span class="xz-model-count"></span></button></div>'
+            + '<input type="search" class="xz-model-search text_pole" placeholder="搜索模型" autocomplete="off">'
+            + '<div class="xz-model-grid"></div>'
+            + '<div class="xz-model-empty"></div>';
+        modelBlock.after(panel);
+        panel._xz = { tab: 'all', query: '', sig: '' };
+        // 默认隐藏卡片列表：点模型输入框展开，点选或点外面收起
+        const openList = () => panel.classList.add('is-open');
+        const closeList = () => panel.classList.remove('is-open');
+        modelInput.addEventListener('click', openList);
+        modelInput.addEventListener('focus', openList);
+        modelInput.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeList(); });
+        document.addEventListener('pointerdown', (e) => {
+            if (!panel.classList.contains('is-open')) return;
+            if (panel.contains(e.target) || modelInput.contains(e.target) || sortBtn.contains(e.target)) return;
+            closeList();
+        }, true);
+        panel.querySelectorAll('.xz-model-tab').forEach((tab) => {
+            tab.addEventListener('click', () => { panel._xz.tab = tab.dataset.tab; render(true); });
+        });
+        panel.querySelector('.xz-model-search').addEventListener('input', (e) => {
+            panel._xz.query = e.target.value.trim().toLowerCase(); render(true);
+        });
+        modelInput.addEventListener('input', () => render(true));
+        // 原版/密钥池重填模型列表后自动刷新卡片
+        new MutationObserver(() => render(false)).observe(modelSelect, { childList: true });
+    }
+    // 顺序：配置、类型、格式、模型（含隐藏列表）、URL、密钥、参数
+    // 格式在 custom_form 外上方，模型块移到 URL 前即紧跟格式；留在表单内不影响来源显隐
+    const endpointBlock = document.getElementById('custom_endpoint_block');
+    if (endpointBlock && modelBlock.nextElementSibling !== panel) {
+        endpointBlock.before(modelBlock, panel, selectBlock);
+    } else if (endpointBlock && panel.nextElementSibling !== selectBlock) {
+        endpointBlock.before(modelBlock, panel, selectBlock);
+    } else if (endpointBlock && selectBlock.nextElementSibling !== endpointBlock) {
+        endpointBlock.before(modelBlock, panel, selectBlock);
+    }
+    const getFavs = () => {
+        try { return new Set(JSON.parse(localStorage.getItem('xz-model-favorites') || '[]')); } catch { return new Set(); }
+    };
+    function render(force) {
+        const models = [...new Set([...modelSelect.options].map(o => o.value).filter(Boolean))];
+        const favs = getFavs();
+        const selected = modelInput.value || modelSelect.value;
+        const st = panel._xz;
+        const sig = [models.join('\n'), [...favs].sort().join('\n'), st.tab, st.query, selected].join('|');
+        if (!force && sig === st.sig) return;
+        st.sig = sig;
+        const favModels = models.filter(m => favs.has(m));
+        panel.querySelector('[data-tab="fav"] .xz-model-count').textContent = favModels.length;
+        panel.querySelector('[data-tab="all"] .xz-model-count').textContent = models.length;
+        panel.querySelectorAll('.xz-model-tab').forEach(t => t.classList.toggle('is-active', t.dataset.tab === st.tab));
+        let shown = st.tab === 'fav' ? favModels : models;
+        if (st.query) shown = shown.filter(m => m.toLowerCase().includes(st.query));
+        const grid = panel.querySelector('.xz-model-grid');
+        grid.textContent = '';
+        for (const name of shown) {
+            const card = document.createElement('div');
+            card.className = 'xz-model-card' + (name === selected ? ' is-selected' : '');
+            card.setAttribute('role', 'button'); card.tabIndex = 0; card.title = name;
+            const star = document.createElement('button');
+            star.type = 'button';
+            star.className = 'xz-model-star' + (favs.has(name) ? ' is-fav' : '');
+            star.textContent = '★'; star.title = favs.has(name) ? '取消收藏' : '收藏';
+            star.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const f = getFavs();
+                if (f.has(name)) f.delete(name); else f.add(name);
+                try { localStorage.setItem('xz-model-favorites', JSON.stringify([...f])); } catch {}
+                render(true);
+            });
+            const label = document.createElement('span');
+            label.className = 'xz-model-name'; label.textContent = name;
+            card.append(star, label);
+            const pick = () => {
+                modelSelect.value = name;
+                modelSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                if (modelInput.value !== name) {
+                    modelInput.value = name;
+                    modelInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                panel.classList.remove('is-open');
+                render(true);
+            };
+            card.addEventListener('click', pick);
+            card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+            grid.appendChild(card);
+        }
+        const empty = panel.querySelector('.xz-model-empty');
+        empty.textContent = models.length === 0 ? '还没有模型，填好地址和密钥后点下方「拉取模型」'
+            : shown.length === 0 ? (st.tab === 'fav' && !st.query ? '还没有收藏，点模型卡片上的星标收藏' : '没有匹配的模型') : '';
+        empty.style.display = empty.textContent ? '' : 'none';
+    }
+    render(false);
 }
 
 // 标签与控件并排：h4 标签左、输入框/下拉右同一行，说明小字留下一行
@@ -1893,6 +2051,9 @@ function xzInlineFields() {
         const extras = [];
         if (next && next.id === 'xz-model-sort-btn') { extras.push(next); next = next.nextElementSibling; }
         if (!next) return;
+        // 排序按钮在模型选择框后面时，一起收进同一行并排在框后
+        const afterControl = next.nextElementSibling;
+        if (afterControl && afterControl.id === 'xz-model-sort-btn') extras.push(afterControl);
         const isControl = next.matches('select, input.text_pole, input[type="number"], input[type="text"]')
             || (next.classList.contains('flex-container') && next.querySelector('select, input.text_pole'));
         if (!isControl) return;
@@ -1901,8 +2062,8 @@ function xzInlineFields() {
         row.className = 'xz-inline-row';
         h.before(row);
         row.appendChild(h);
-        extras.forEach((e) => row.appendChild(e));
         row.appendChild(next);
+        extras.forEach((e) => row.appendChild(e));
     });
 }
 
