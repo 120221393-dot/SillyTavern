@@ -1889,7 +1889,6 @@ function xzApiPanel() {
 function xzInlineFields() {
     document.querySelectorAll('#top-settings-holder .drawer-content h4').forEach((h) => {
         if (h.dataset.xzInline || h.closest('.xz-inline-row')) return;
-        if (h.querySelector('.menu_button, .flex-container, input, select')) return;
         let next = h.nextElementSibling;
         const extras = [];
         if (next && next.id === 'xz-model-sort-btn') { extras.push(next); next = next.nextElementSibling; }
@@ -2111,18 +2110,42 @@ function xzPresetHeader() {
     }
 }
 
-// 条目搜索框：下拉首项显示「搜索」占位，选中条目后照常插入/删除
+// 条目真搜索：框内只显示「搜索」，输入实时按名称筛选条目行；原下拉隐藏保留，插入取首个匹配
 function xzPromptSearchPlaceholder() {
-    const select = document.querySelector('#range_block_openai .completion_prompt_manager_footer > select');
-    if (!(select instanceof HTMLSelectElement)) return;
-    if (select.options[0]?.dataset.xzSearch) return;
-    const current = select.value;
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = '条目搜索';
-    opt.dataset.xzSearch = '1';
-    select.prepend(opt);
-    select.value = current && [...select.options].some(o => o.value === current) ? current : '';
+    const footer = document.querySelector('#range_block_openai .completion_prompt_manager_footer');
+    const select = footer?.querySelector(':scope > select');
+    if (!(footer instanceof HTMLElement) || !(select instanceof HTMLSelectElement)) return;
+    select.classList.add('xz-entry-select-hidden');
+    let input = footer.querySelector(':scope > input.xz-entry-search');
+    if (!(input instanceof HTMLInputElement)) {
+        input = document.createElement('input');
+        input.type = 'search';
+        input.className = 'xz-entry-search text_pole';
+        input.placeholder = '搜索';
+        input.setAttribute('aria-label', '搜索');
+        input.autocomplete = 'off';
+        select.before(input);
+        input.addEventListener('input', () => {
+            const q = input.value.trim().toLowerCase();
+            document.querySelectorAll('#completion_prompt_manager_list li.completion_prompt_manager_prompt').forEach((row) => {
+                const name = (row.querySelector('.completion_prompt_manager_prompt_name')?.textContent || row.textContent || '').trim().toLowerCase();
+                row.classList.toggle('xz-search-hidden', !!q && !name.includes(q));
+            });
+            if (q) {
+                const match = [...select.options].find((o) => o.value && o.textContent.trim().toLowerCase().includes(q));
+                if (match) select.value = match.value;
+            }
+        });
+        // 列表重渲染后按当前输入重新筛选
+        const list = document.getElementById('completion_prompt_manager_list');
+        if (list && !list.dataset.xzSearchObserved) {
+            list.dataset.xzSearchObserved = '1';
+            new MutationObserver(() => {
+                const cur = document.querySelector('#range_block_openai input.xz-entry-search');
+                if (cur?.value) cur.dispatchEvent(new Event('input'));
+            }).observe(list, { childList: true });
+        }
+    }
 }
 
 // ── 预设条目：右滑选中 + 复制到其他预设（选中后批量复制） ──
