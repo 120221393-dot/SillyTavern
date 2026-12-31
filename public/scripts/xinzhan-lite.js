@@ -978,33 +978,51 @@ function buildLiteShell() {
         xzYawState.spinTo = Math.round(xzYawState.yaw / 360) * 360 + 360;
         xzYawState.spinStart = performance.now();
     };
+    // 转圈流畅: 缓存方位表/上帧状态, 每帧只写两张参与淡化的图;
+    // 淡化用近线性混合(旧 smoothstep 在关键方位停滞、中间猛窜, 显卡顿)。
+    const XZ_YAW_PTS = [[-180, 5], [-90, 0], [-35, 1], [0, 2], [35, 3], [90, 4], [180, 5]];
+    let xzYawSeg = -1, xzYawFront = -1, xzYawShown = 999;
     const xzApplyYaw = (yaw) => {
         const y = ((yaw + 540) % 360) - 180;
-        const pts = [[-180, 5], [-90, 0], [-35, 1], [0, 2], [35, 3], [90, 4], [180, 5]];
-        let a = pts[0], b = pts[pts.length - 1];
-        for (let i = 0; i < pts.length - 1; i++) {
-            if (y >= pts[i][0] && y <= pts[i + 1][0]) { a = pts[i]; b = pts[i + 1]; break; }
+        let seg = XZ_YAW_PTS.length - 2;
+        for (let i = 0; i < XZ_YAW_PTS.length - 1; i++) {
+            if (y <= XZ_YAW_PTS[i + 1][0]) { seg = i; break; }
         }
-        const t = b[0] === a[0] ? 0 : (y - a[0]) / (b[0] - a[0]);
-        const e = t * t * (3 - 2 * t);
-        mascotViewImgs.forEach((im, i) => {
-            const op = i === a[1] && i === b[1] ? 1 : i === a[1] ? 1 - e : i === b[1] ? e : 0;
-            im.style.opacity = op.toFixed(3);
-            im.style.visibility = op > 0.003 ? 'visible' : 'hidden';
-        });
-        navToggle.style.setProperty('--xz-frontness', Math.max(0, Math.cos(y * Math.PI / 180)).toFixed(3));
-        navToggle.dataset.xzYaw = y.toFixed(1);
+        const a = XZ_YAW_PTS[seg], b = XZ_YAW_PTS[seg + 1];
+        const t = (y - a[0]) / (b[0] - a[0]);
+        const e = t * 0.75 + (t * t * (3 - 2 * t)) * 0.25;
+        if (seg !== xzYawSeg) {
+            xzYawSeg = seg;
+            mascotViewImgs.forEach((im, i) => {
+                const on = i === a[1] || i === b[1];
+                im.style.visibility = on ? 'visible' : 'hidden';
+                if (!on) im.style.opacity = '0';
+            });
+        }
+        mascotViewImgs[a[1]].style.opacity = (1 - e).toFixed(3);
+        if (b[1] !== a[1]) mascotViewImgs[b[1]].style.opacity = e.toFixed(3);
+        const front = Math.max(0, Math.cos(y * Math.PI / 180));
+        if (Math.abs(front - xzYawFront) > 0.01) {
+            xzYawFront = front;
+            navToggle.style.setProperty('--xz-frontness', front.toFixed(3));
+        }
+        if (Math.abs(y - xzYawShown) > 0.5) { xzYawShown = y; navToggle.dataset.xzYaw = y.toFixed(1); }
     };
+    let xzYawBob = 999, xzYawSleep = null;
     const xzYawLoop = (now) => {
         requestAnimationFrame(xzYawLoop);
-        if (document.hidden || now - xzYawState.last < 33) return;
+        if (document.hidden) { xzYawState.last = now; return; }
+        // 不再限 30fps: 跟随屏幕刷新率(60/90/120Hz); 平滑改 dt 指数, 帧率无关。
+        const dt = Math.min(50, Math.max(1, now - (xzYawState.last || now)));
         xzYawState.last = now;
         const cls = navToggle.classList;
         let target = 14 * Math.sin(now / 4800 * Math.PI * 2);
         let bob = -1.5 + 1.5 * Math.sin(now / 3200 * Math.PI * 2);
         if (xzYawState.spinStart) {
-            const p = Math.min(1, (now - xzYawState.spinStart) / 850);
-            const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            // 850ms 转整圈峰值角速度过高(30fps 时一帧跳 ~28°); 放慢到 1500ms,
+            // 正弦缓入缓出峰值仅均速 1.57 倍, 60fps 每帧约 4-6°, 不跳方位。
+            const p = Math.min(1, (now - xzYawState.spinStart) / 1500);
+            const e = 0.5 - 0.5 * Math.cos(p * Math.PI);
             xzYawState.yaw = xzYawState.spinFrom + (xzYawState.spinTo - xzYawState.spinFrom) * e;
             bob = -7 * Math.sin(p * Math.PI);
             if (p >= 1) { xzYawState.spinStart = 0; xzYawState.yaw = 0; }
@@ -1015,10 +1033,17 @@ function buildLiteShell() {
             else if (cls.contains('xz-prog-typing')) target = 12 * Math.sin(now / 1600 * Math.PI * 2);
             else if (cls.contains('xz-prog-sleep')) { target = 10; bob = 1.5 + Math.sin(now / 4000 * Math.PI * 2); }
             else if (cls.contains('xz-prog-combo')) target = 58 * Math.sin(now / 1100 * Math.PI * 2);
-            xzYawState.yaw += (target - xzYawState.yaw) * 0.14;
+            xzYawState.yaw += (target - xzYawState.yaw) * (1 - Math.exp(-dt / 180));
         }
-        mascotViews.style.translate = `0 ${bob.toFixed(2)}px`;
-        mascotViews.style.filter = cls.contains('xz-prog-sleep') ? 'brightness(0.92) saturate(1.05)' : '';
+        if (Math.abs(bob - xzYawBob) > 0.05) {
+            xzYawBob = bob;
+            mascotViews.style.transform = `translate3d(0, ${bob.toFixed(2)}px, 0)`;
+        }
+        const sleeping = cls.contains('xz-prog-sleep');
+        if (sleeping !== xzYawSleep) {
+            xzYawSleep = sleeping;
+            mascotViews.style.filter = sleeping ? 'brightness(0.92) saturate(1.05)' : '';
+        }
         xzApplyYaw(xzYawState.yaw);
     };
     requestAnimationFrame(xzYawLoop);

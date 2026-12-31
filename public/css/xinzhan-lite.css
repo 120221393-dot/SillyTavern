@@ -3778,3 +3778,17 @@ html.xz-active #xz-app { height: 100dvh !important; }
         html.xz-active .xz-mascot .xz-mascot-views { transition: none !important; }
     }
 }
+
+/* xz-mascot-smooth: 转圈流畅。去掉容器 drop-shadow(每帧重绘是手机卡顿主因,
+   且主人不要影子); 图片独立合成层, opacity 淡化走 GPU。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-mascot-views {
+        filter: none;
+        will-change: transform;
+    }
+    html.xz-active .xz-mascot .xz-mascot-views img {
+        will-change: opacity;
+        transform: translateZ(0);
+        backface-visibility: hidden;
+    }
+}
