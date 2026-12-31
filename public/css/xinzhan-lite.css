@@ -1875,7 +1875,7 @@ html.xz-active #xz-app { height: 100dvh !important; }
         transform: rotate(var(--xz-lean, 0deg)) scale(1.06, 0.96);
         filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55));
     }
-    html.xz-active .xz-mascot.is-idle { opacity: calc(var(--xz-mascot-opacity, 0.95) * 0.55); }
+    html.xz-active .xz-mascot.is-idle { opacity: calc(var(--xz-mascot-opacity, 0.95) * 0.88); }
     html.xz-active .xz-mascot.xz-anim-squash img { animation: xz-mascot-squash 0.45s ease; }
     html.xz-active .xz-mascot.xz-anim-jump img { animation: xz-mascot-jump 0.6s ease; }
     html.xz-active .xz-mascot.xz-anim-wiggle img { animation: xz-mascot-wiggle 0.7s ease; }
@@ -2032,7 +2032,9 @@ html.xz-active #xz-app { height: 100dvh !important; }
     }
     /* 粒子 */
     html.xz-active .xz-particle {
-        position: fixed;
+        /* 挂在吉祥物本体上，中心为原点，随本体移动 */
+        position: absolute;
+        left: 50%; top: 50%;
         width: 9px; height: 9px;
         margin: -4px 0 0 -4px;
         border-radius: 50%;
@@ -2188,7 +2190,7 @@ html.xz-active #xz-app { height: 100dvh !important; }
     }
     /* 面板打开时吉祥物避让变淡 */
     body[data-xz-page="panel"] .xz-mascot {
-        opacity: calc(var(--xz-mascot-opacity, 0.95) * 0.4) !important;
+        opacity: calc(var(--xz-mascot-opacity, 0.95) * 0.7) !important;
     }
     body[data-xz-page="panel"] .xz-mascot img {
         scale: 0.82;
@@ -3483,4 +3485,42 @@ html.xz-active #xz-app { height: 100dvh !important; }
 @media screen and (max-width: 800px) {
     html.xz-active #xz-model-list { display: none !important; }
     html.xz-active #xz-model-list.is-open { display: block !important; }
+}
+
+/* xz-mascot-bright: 明亮干净 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot img { filter: brightness(1.1) saturate(1.12) contrast(1.03) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3)); }
+    html.xz-active .xz-mascot.is-dragging img { filter: brightness(1.1) saturate(1.12) contrast(1.03) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.35)); }
+}
+
+/* xz-mascot-3d: 高清立体，无地面影子，青色轮廓光+高光层次 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot img {
+        filter: brightness(1.06) saturate(1.1) contrast(1.04)
+            drop-shadow(0 -2px 3px rgba(255, 255, 255, 0.25))
+            drop-shadow(0 0 7px rgba(64, 224, 255, 0.35)) !important;
+        image-rendering: auto;
+    }
+    html.xz-active .xz-mascot.is-dragging img {
+        filter: brightness(1.08) saturate(1.12) contrast(1.04)
+            drop-shadow(0 -2px 3px rgba(255, 255, 255, 0.3))
+            drop-shadow(0 0 12px rgba(64, 224, 255, 0.5)) !important;
+    }
+}
+
+/* xz-mascot-aspect: 保持原图宽高比不拉伸，容器自适应 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot {
+        width: var(--xz-mascot-size, 72px) !important;
+        height: auto !important;
+        aspect-ratio: 453 / 640;
+        top: var(--xz-mascot-y, calc(100dvh - var(--xz-mascot-size, 72px) * 1.4128 - 18px - env(safe-area-inset-bottom, 0px))) !important;
+    }
+    html.xz-active .xz-mascot img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain !important;
+        object-position: center center;
+        display: block;
+    }
 }
