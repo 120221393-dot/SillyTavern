@@ -3524,3 +3524,11 @@ html.xz-active #xz-app { height: 100dvh !important; }
         display: block;
     }
 }
+
+/* xz-mascot-settle: 松手平滑转正落位，不跳 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot { transition: opacity 0.6s ease !important; }
+    html.xz-active .xz-mascot.is-settling { transition: transform 0.18s ease-out, opacity 0.6s ease !important; }
+    html.xz-active .xz-mascot.is-docking { transition: left 0.3s ease, opacity 0.6s ease !important; }
+    html.xz-active .xz-mascot img { transform-origin: center center; }
+}

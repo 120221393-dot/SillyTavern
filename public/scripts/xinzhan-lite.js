@@ -1137,7 +1137,7 @@ function buildLiteShell() {
     };
     const mascotPhysRelease = () => mascotPhysKick(1, 1, 0);
     let dragState = null;
-    navToggle.addEventListener('pointerdown', (event) => { window.clearTimeout(navToggle.__xzDockTimer);
+    navToggle.addEventListener('pointerdown', (event) => { window.clearTimeout(navToggle.__xzDockTimer); window.clearTimeout(navToggle.__xzSettleTimer); navToggle.classList.remove('is-settling');
         const rect = navToggle.getBoundingClientRect();
         dragState = {
             startX: event.clientX, startY: event.clientY,
@@ -1194,6 +1194,9 @@ function buildLiteShell() {
             dragFinalX = Math.min(Math.max(event.clientX - dragState.offsetX, 0), window.innerWidth - size);
             dragFinalY = Math.min(Math.max(event.clientY - dragState.offsetY, 0), window.innerHeight - size * 640 / 453);
         }
+        const dragStateSize = dragState.size || navToggle.getBoundingClientRect().width;
+        const dragBaseLeft = dragState.baseLeft;
+        const dragBaseTop = dragState.baseTop;
         dragState = null;
         navToggle.classList.remove('is-pressed', 'is-dragging');
         document.body.classList.remove('xz-ring-dragging');
@@ -1201,10 +1204,20 @@ function buildLiteShell() {
         navToggle.style.setProperty('--xz-tilt-x', '0deg');
         navToggle.style.setProperty('--xz-tilt-y', '0deg');
         if (wasDrag) {
-            navToggle.style.transform = '';
-            navToggle.style.setProperty('--xz-mascot-x', `${dragFinalX}px`);
-            navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
-            const rect = navToggle.getBoundingClientRect();
+            const baseLeft = dragBaseLeft;
+            const baseTop = dragBaseTop;
+            // 先平滑转正到落位坐标，再同帧写入位置变量，避免松手瞬间跳位
+            navToggle.classList.add('is-settling');
+            navToggle.style.transform = `translate3d(${dragFinalX - baseLeft}px, ${dragFinalY - baseTop}px, 0) rotate(0deg)`;
+            window.clearTimeout(navToggle.__xzSettleTimer);
+            navToggle.__xzSettleTimer = window.setTimeout(() => {
+                navToggle.style.setProperty('--xz-mascot-x', `${dragFinalX}px`);
+                navToggle.style.setProperty('--xz-mascot-y', `${dragFinalY}px`);
+                navToggle.style.transform = '';
+                navToggle.classList.remove('is-settling');
+                layoutRadialNav();
+            }, 190);
+            const rect = { left: dragFinalX, top: dragFinalY, width: dragStateSize };
             // 靠边自动躲藏：贴边时半藏进屏幕侧面，点他探出来
             const dockLeft = dragFinalX <= 2;
             const dockRight = dragFinalX >= window.innerWidth - rect.width - 2;
@@ -1215,7 +1228,9 @@ function buildLiteShell() {
                 navToggle.__xzDockTimer = window.setTimeout(() => {
                     const r2 = navToggle.getBoundingClientRect();
                     const hiddenX = side === 'left' ? -r2.width * 0.55 : window.innerWidth - r2.width * 0.45;
+                    navToggle.classList.add('is-docking');
                     navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
+                    window.setTimeout(() => navToggle.classList.remove('is-docking'), 320);
                     navToggle.dataset.xzDocked = side;
                     showMascotBubble('我躲这儿啦');
                 }, 2500);
@@ -1223,7 +1238,7 @@ function buildLiteShell() {
                 delete navToggle.dataset.xzDocked;
             }
             saveExtensionSetting('mascotPos', { x: Math.round(rect.left), y: Math.round(rect.top) });
-            mascotPhys.vsy -= 0.16; mascotPhysRelease();
+            mascotPhys.vsx = 0; mascotPhys.vsy = 0; mascotPhys.vrot = 0; mascotPhysRelease();
             const imgEl = navToggle.querySelector('img');
             if (imgEl && navToggle.dataset.xzFrontSrc) imgEl.src = navToggle.dataset.xzFrontSrc;
             spawnParticles(navToggle, 'xz-particle', 16,
