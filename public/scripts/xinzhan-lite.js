@@ -194,7 +194,7 @@ function buildLiteShellHostPage() {
     back.addEventListener('click', () => showLiteShell('more'));
     page.appendChild(back);
     page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '安卓宿主设置'));
-    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '应用更新、通知等宿主功能，独立页面，不在扩展插件里。悬浮窗在小精灵导航里单独设置。'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '应用更新、通知等宿主功能，独立页面，不在扩展插件里。后台悬浮窗开关也在这里。'));
     const version = liteShellEl('p', 'xz-host-version', '宿主桥不可用');
     version.id = 'xz-host-version';
     page.appendChild(version);
@@ -223,6 +223,11 @@ function buildLiteShellHostPage() {
     page.appendChild(actions);
 
     const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
+    card.appendChild(xzHostSwitch('xz-floating-enabled', '后台悬浮窗', '切到后台时小精灵播报状态', (input) => {
+        if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
+            input.checked = !input.checked; showMascotBubble('宿主桥不可用');
+        } else showMascotBubble(input.checked ? '悬浮窗已开' : '悬浮窗已关');
+    }));
     card.appendChild(xzHostSwitch('xz-host-pull', '下拉刷新', '下拉页面刷新酒馆', (input) => {
         if (xzHostBridge()?.setWebViewPullRefreshEnabled?.(input.checked) !== true) {
             input.checked = !input.checked; showMascotBubble('宿主桥不可用');
@@ -261,6 +266,7 @@ function xzRefreshHostPage() {
         ? `宿主 ${info.hostVersion || ''} · APK ${info.apkVersionName || ''} (${info.apkVersionCode || ''})${info.serverReady ? ' · 本地服务运行中' : ''}`
         : '宿主桥不可用（浏览器预览时开关不可用）';
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v === true; };
+    set('xz-floating-enabled', info?.floatingBrowserEnabled);
     set('xz-host-pull', info?.webViewPullRefreshEnabled);
     const local = xzHostLocalSettings();
     set('xz-host-compact', local.compactChatLayout);
@@ -283,7 +289,7 @@ function buildLiteShellFloatingPage() {
     page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '悬浮窗设置'));
     page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '切到后台时小精灵悬浮播报对话状态，点它回到聊天。应用内由主体小精灵导航和播报提示，不再显示小悬浮窗。'));
     const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
-    card.appendChild(xzHostSwitch('xz-floating-enabled', '后台悬浮窗', '切到后台时小精灵播报状态', (input) => {
+    card.appendChild(xzHostSwitch('xz-floating-enabled-page', '后台悬浮窗', '切到后台时小精灵播报状态', (input) => {
         if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
             input.checked = !input.checked; showMascotBubble('宿主桥不可用');
         } else showMascotBubble(input.checked ? '悬浮窗已开' : '悬浮窗已关');
@@ -307,7 +313,7 @@ function buildLiteShellFloatingPage() {
     return page;
 }
 function xzRefreshFloatingPage() {
-    const el = document.getElementById('xz-floating-enabled');
+    const el = document.getElementById('xz-floating-enabled-page');
     if (el) el.checked = xzHostInfo()?.floatingBrowserEnabled === true;
 }
 function openFloatingSettingsPanel() { showLiteShell('floating'); }
@@ -1066,7 +1072,7 @@ function buildLiteShellMorePage() {
             ['fa-font', '格式化', '提示词拼装规则，新手不用改', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
         ]],
         ['应用', [
-            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知等（悬浮窗在小精灵导航里）', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
+            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知、后台悬浮窗等', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
         ]],
     ];
 
@@ -1300,6 +1306,9 @@ function applyXzTheme(t) {
     if (t.bgImage) r.style.setProperty('--xz-bg-image', `url("${t.bgImage}")`);
     else r.style.removeProperty('--xz-bg-image');
     r.dataset.xzBgimg = t.bgImage ? '1' : '0';
+    const hex = /^#([0-9a-f]{6})$/i.exec(t.bg || '');
+    const lum = hex ? (0.2126*parseInt(hex[1].slice(0,2),16)+0.7152*parseInt(hex[1].slice(2,4),16)+0.0722*parseInt(hex[1].slice(4,6),16))/255 : 0;
+    r.dataset.xzLight = lum > 0.55 ? '1' : '0';
     // 同步给仍读原生变量的深层面板/插件，界面只认这一套，不再跟原生主题走
     r.style.setProperty('--SmartThemeBodyColor', t.text);
     r.style.setProperty('--SmartThemeBlurTintColor', t.bg);
@@ -1604,7 +1613,7 @@ function buildLiteShell() {
         ['characters', 'fa-address-card', '角色', () => showLiteShell('characters')],
         ['api', 'fa-plug', '连接', () => openApiPanel()],
         ['more', 'fa-layer-group', '功能', () => showLiteShell('more')],
-        ['floating', 'fa-circle-dot', '悬浮窗', () => openFloatingSettingsPanel()],
+        ['host', 'fa-mobile-screen', '宿主', () => openHostSettingsPanel()],
     ];
     const armNavAutoClose = () => {
         const onOutside = (event) => {
@@ -1640,7 +1649,7 @@ function buildLiteShell() {
     // ── 3D 吉祥物悬浮钮：点按展开导航、连点连招、随意拖动 ──
     const navToggle = liteShellEl('button', 'sillydroid-lite-shell-nav-toggle xz-mascot');
     navToggle.type = 'button';
-    navToggle.title = '点我展开导航，拖我换位置';
+    navToggle.title = '点头展开导航，点脚返回，拖我换位置';
     // ── 真 3D 小精灵：用户 GLB(44k 面/无骨骼)压缩量化后内嵌，
     // 轻量 WebGL 渲染(不带 Three.js 大包)。整身旋转/弹跳/挤压/前倾，
     // 表情层按模型面屏坐标对齐(大笑/疼痛/拥抱/偷笑/挥手)；
@@ -2292,12 +2301,22 @@ function buildLiteShell() {
         } catch { return false; }
     };
     if (!bindGen()) { const t = setInterval(() => { if (bindGen()) clearInterval(t); }, 1500); }
-    const mascotTap = () => {
+    const xzMascotBack = () => {
+        playMascotAnim('xz-anim-squash'); playMascotAct('wave', 1200);
+        setLiteShellNavCollapsed(true);
+        const page = document.body.dataset.xzPage;
+        if (page === 'panel') closeLiteShellDrawer();
+        else if (['chatdisplay','host','floating','theme'].includes(page)) showLiteShell('more');
+        else if (page !== 'home') showLiteShell('home');
+        else showMascotBubble('已经在首页啦');
+    };
+    const mascotTap = (zone = 'body') => {
         if (navToggle.dataset.xzDocked) {
             const r = navToggle.getBoundingClientRect();
             const x = navToggle.dataset.xzDocked === 'left' ? 8 : window.innerWidth - r.width - 8;
             navToggle.style.setProperty('--xz-mascot-x', `${x}px`);
             delete navToggle.dataset.xzDocked;
+            navToggle.classList.remove('is-docked-head'); window.clearInterval(navToggle.__xzDockGiggle);
             showMascotBubble('我出来啦！');
             playMascotVideo('click', 2600);
             return;
@@ -2305,6 +2324,13 @@ function buildLiteShell() {
         mascotCombo += 1;
         window.clearTimeout(mascotComboTimer);
         mascotComboTimer = window.setTimeout(() => { mascotCombo = 0; }, 900); // 真机连点间隔放宽到 900ms
+        if (zone === 'foot') { mascotCombo = 0; xzMascotBack(); wakeNavToggle(); return; }
+        if (zone === 'head') {
+            mascotCombo = 0;
+            playMascotAnim('xz-anim-squash'); playMascotVideo('click', 2600);
+            setLiteShellNavCollapsed(getExtensionSettings().liteShellNavCollapsed !== true);
+            wakeNavToggle(); return;
+        }
         if (mascotCombo >= 6) {
             playMascotAnim('xz-anim-hug'); playMascotVideo('combo', 3200);
             playMascotAct('laugh', 2400);
@@ -2392,6 +2418,7 @@ function buildLiteShell() {
             baseLeft: rect.left, baseTop: rect.top,
             offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top,
             moved: false, lastX: event.clientX, lastTime: performance.now(),
+            zone: (event.clientY - rect.top) / Math.max(rect.height,1) < 0.45 ? 'head' : ((event.clientY - rect.top) / Math.max(rect.height,1) > 0.72 ? 'foot' : 'body'),
             finalX: rect.left, finalY: rect.top,
         };
         navToggle.setPointerCapture(event.pointerId);
@@ -2416,7 +2443,7 @@ function buildLiteShell() {
         const dy = event.clientY - dragState.startY;
         if (!dragState.moved && Math.hypot(dx, dy) < 7) return;
         if (!dragState.moved) {
-            dragState.moved = true;
+            dragState.moved = true; navToggle.classList.remove('is-docked-head'); delete navToggle.dataset.xzDocked;
             window.clearTimeout(dragState.longTimer);
             dragState.size = navToggle.getBoundingClientRect().width;
             navToggle.classList.add('is-dragging'); playMascotVideo('dragHug', 0); showMascotBubble('抱住啦！');
@@ -2443,7 +2470,7 @@ function buildLiteShell() {
     const endDrag = (event) => {
         if (!dragState) return;
         const wasDrag = dragState.moved;
-        const wasLongPress = dragState.longPressed === true;
+        const wasLongPress = dragState.longPressed === true; const tapZone = dragState.zone || 'body';
         window.clearTimeout(dragState.longTimer);
         // 按抬起坐标落位，不用最后一次 move 的旧坐标，避免快速甩动时落点与烟花错位
         let dragFinalX = dragState.finalX;
@@ -2487,12 +2514,14 @@ function buildLiteShell() {
                 window.clearTimeout(navToggle.__xzDockTimer);
                 navToggle.__xzDockTimer = window.setTimeout(() => {
                     const r2 = navToggle.getBoundingClientRect();
-                    const hiddenX = side === 'left' ? -r2.width * 0.55 : window.innerWidth - r2.width * 0.45;
-                    navToggle.classList.add('is-docking');
+                    const hiddenX = side === 'left' ? 0 : window.innerWidth - r2.width;
+                    navToggle.classList.add('is-docking', 'is-docked-head');
                     navToggle.style.setProperty('--xz-mascot-x', `${hiddenX}px`);
                     window.setTimeout(() => navToggle.classList.remove('is-docking'), 320);
                     navToggle.dataset.xzDocked = side;
-                    showMascotBubble('我躲这儿啦');
+                    playMascotAct('giggle', 2200);
+                    window.clearInterval(navToggle.__xzDockGiggle);
+                    navToggle.__xzDockGiggle = window.setInterval(() => { if (navToggle.dataset.xzDocked) playMascotAct('giggle', 2200); else window.clearInterval(navToggle.__xzDockGiggle); }, 3400);
                 }, 2500);
             } else {
                 delete navToggle.dataset.xzDocked;
@@ -2509,7 +2538,7 @@ function buildLiteShell() {
             mascotPhysRelease(); // 长按已进设置页，松手不再触发单击导航
         } else {
             mascotPhysRelease();
-            mascotTap();
+            mascotTap(tapZone);
         }
     };
     navToggle.addEventListener('pointerup', endDrag);

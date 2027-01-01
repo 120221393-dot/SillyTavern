@@ -5561,3 +5561,60 @@ html.xz-active #xz-app { height: 100dvh !important; }
     html.xz-active .xz-mascot .xz-face-zzz { fill:none; stroke:#9fd8ff; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
     html.xz-active .xz-mascot .xz-face-spark { fill:#ffe08a; }
 }
+
+/* xz-six-fix: 顶部缩窄/亮色可见/靠边只露头 */
+@media screen and (max-width: 800px) {
+    html.xz-active { --xz-bar-height: calc(32px + env(safe-area-inset-top, 0px)); }
+    html.xz-active .sillydroid-lite-shell-chatbar-name,
+    html.xz-active .sillydroid-lite-shell-drawerbar-title { font-size: 15px !important; }
+    html.xz-active .sillydroid-lite-shell-chatbar-btn { width: 30px !important; height: 30px !important; }
+    html.xz-active .sillydroid-lite-shell-page { padding-top: 6px !important; }
+    html.xz-active .sillydroid-lite-shell-title { font-size: 22px !important; margin: 0 2px 2px !important; }
+    html.xz-active .sillydroid-lite-shell-subtitle { margin-bottom: 8px !important; font-size: 13px !important; }
+    /* 导航底色跟主题卡片走，亮色下不再深底+深字 */
+    html.xz-active .xz-radial-nav .sillydroid-lite-shell-nav-item {
+        background: color-mix(in srgb, var(--xz-card, #1d212b) 96%, transparent) !important;
+        border: 1px solid var(--xz-border, #3a4152) !important;
+        color: var(--xz-text, #f2f3f5) !important;
+        box-shadow: 0 8px 22px rgba(0,0,0,.28) !important;
+    }
+    html.xz-active .xz-radial-nav .sillydroid-lite-shell-nav-item span,
+    html.xz-active .xz-radial-nav .sillydroid-lite-shell-nav-item i { color: inherit !important; }
+    /* 靠边躲藏：只露头(上42%)，身体裁掉，不是半个身子 */
+    html.xz-active .xz-mascot.is-docked-head {
+        clip-path: inset(0 0 50% 0) !important;
+        transition: left .3s ease, clip-path .3s ease, opacity .6s ease !important;
+    }
+    html.xz-active .xz-mascot.is-docked-head .xz-mascot-bubble { display: none !important; }
+}
+/* 亮色主题：深层面板/输入/按钮文字强制跟主题字色 */
+@media screen and (max-width: 800px) {
+    html.xz-active[data-xz-light="1"] body,
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content,
+    html.xz-active[data-xz-light="1"] .sillydroid-lite-shell,
+    html.xz-active[data-xz-light="1"] .sillydroid-lite-shell-page { color: var(--xz-text) !important; }
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content label,
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content small,
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content .notes,
+    html.xz-active[data-xz-light="1"] #chat .mes .mes_text,
+    html.xz-active[data-xz-light="1"] #chat .mes .name_text { color: var(--xz-text) !important; }
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content input,
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content select,
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content textarea,
+    html.xz-active[data-xz-light="1"] #send_textarea {
+        background: var(--xz-card) !important; color: var(--xz-text) !important;
+        border-color: var(--xz-border) !important;
+    }
+    html.xz-active[data-xz-light="1"] #top-settings-holder .drawer-content .menu_button,
+    html.xz-active[data-xz-light="1"] .sillydroid-lite-shell button {
+        color: var(--xz-text) !important;
+    }
+    html.xz-active[data-xz-light="1"] .xz-mascot .xz-mascot-bubble {
+        background: var(--xz-card) !important; color: var(--xz-text) !important;
+        border: 1px solid var(--xz-border) !important;
+    }
+    html.xz-active[data-xz-light="1"] .xz-radial-nav .sillydroid-lite-shell-nav-item.is-active {
+        background: var(--xz-accent) !important; color: #fff !important;
+    }
+}
+@media screen and (max-width: 800px) { html.xz-active, html.xz-active body { overflow-x: clip !important; } }
