@@ -1682,8 +1682,8 @@ function buildLiteShell() {
         <path class="xz-face-mouth-open" d="M218 322 Q258 372 298 322 Q258 342 218 322 Z"/>
       </g>
       <g class="xz-face xz-face-blink">
-        <path class="xz-face-line" d="M180 282 Q202 292 224 282"/>
-        <path class="xz-face-line" d="M292 282 Q314 292 336 282"/>
+        <path class="xz-face-line" d="M175 279 Q202 295 229 279"/>
+        <path class="xz-face-line" d="M287 279 Q314 295 341 279"/>
       </g>
       <g class="xz-face xz-face-notify">
         <ellipse class="xz-face-mouth-open" cx="258" cy="338" rx="15" ry="17"/>
@@ -1697,6 +1697,46 @@ function buildLiteShell() {
         <path class="xz-face-heart-eye" transform="translate(202 278) scale(1.25)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
         <path class="xz-face-heart-eye" transform="translate(314 278) scale(1.25)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
         <path class="xz-face-line" d="M228 326 Q258 354 288 326"/>
+      </g>
+      <g class="xz-face xz-face-shy">
+        <path class="xz-face-line" d="M176 276 Q202 296 228 276"/><path class="xz-face-line" d="M288 276 Q314 296 340 276"/>
+        <ellipse class="xz-face-blush" cx="160" cy="316" rx="27" ry="11"/><ellipse class="xz-face-blush" cx="356" cy="316" rx="27" ry="11"/>
+        <ellipse class="xz-face-mouth-open" cx="258" cy="338" rx="12" ry="9"/>
+      </g>
+      <g class="xz-face xz-face-angry">
+        <path class="xz-face-line" d="M168 246 L232 272"/><path class="xz-face-line" d="M348 246 L284 272"/>
+        <path class="xz-face-line" d="M178 292 Q202 276 226 292"/><path class="xz-face-line" d="M290 292 Q314 276 338 292"/>
+        <path class="xz-face-line xz-face-line-thin" d="M232 346 Q258 330 284 346"/>
+        <path class="xz-face-anger" d="M382 190 v42 M361 211 h42 M367 196 l30 30 M397 196 l-30 30"/>
+      </g>
+      <g class="xz-face xz-face-touched">
+        <path class="xz-face-line" d="M176 282 Q202 258 228 282"/><path class="xz-face-line" d="M288 282 Q314 258 340 282"/>
+        <path class="xz-face-tear" d="M166 292 q-13 24 0 34 q13 -10 0 -34"/><path class="xz-face-tear" d="M350 292 q-13 24 0 34 q13 -10 0 -34"/>
+        <ellipse class="xz-face-blush" cx="168" cy="320" rx="24" ry="10"/><ellipse class="xz-face-blush" cx="348" cy="320" rx="24" ry="10"/>
+        <path class="xz-face-line xz-face-line-thin" d="M228 334 q15 14 30 2 q15 -12 30 0"/>
+      </g>
+      <g class="xz-face xz-face-surprised">
+        <ellipse class="xz-face-dot-eye" cx="202" cy="278" rx="17" ry="24"/><ellipse class="xz-face-dot-eye" cx="314" cy="278" rx="17" ry="24"/>
+        <ellipse class="xz-face-mouth-open" cx="258" cy="340" rx="17" ry="22"/>
+      </g>
+      <g class="xz-face xz-face-sleepy">
+        <path class="xz-face-line" d="M176 280 Q202 298 228 280"/><path class="xz-face-line" d="M288 280 Q314 298 340 280"/>
+        <ellipse class="xz-face-mouth-open" cx="258" cy="340" rx="14" ry="18"/>
+        <path class="xz-face-zzz" d="M366 190 h34 l-34 34 h34 M392 148 h26 l-26 26 h26"/>
+      </g>
+      <g class="xz-face xz-face-wink">
+        <path class="xz-face-line" d="M176 282 Q202 262 228 282"/><ellipse class="xz-face-dot-eye" cx="314" cy="278" rx="15" ry="21"/>
+        <path class="xz-face-line" d="M226 330 Q258 356 292 328"/>
+      </g>
+      <g class="xz-face xz-face-dizzy">
+        <path class="xz-face-line xz-face-line-thin" d="M202 278 m-24 0 a24 24 0 1 1 24 24 a15 15 0 1 0 -15 -15 a7 7 0 1 1 7 7"/>
+        <path class="xz-face-line xz-face-line-thin" d="M314 278 m-24 0 a24 24 0 1 1 24 24 a15 15 0 1 0 -15 -15 a7 7 0 1 1 7 7"/>
+        <path class="xz-face-line xz-face-line-thin" d="M226 342 q11 -11 22 0 q11 11 22 0 q11 -11 20 0"/>
+      </g>
+      <g class="xz-face xz-face-proud">
+        <path class="xz-face-line" d="M176 286 Q202 260 228 286"/><path class="xz-face-line" d="M288 286 Q314 260 340 286"/>
+        <path class="xz-face-line" d="M230 338 Q266 354 292 326"/>
+        <path class="xz-face-spark" d="M366 196 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7 Z"/>
       </g>
     </svg>`;
     navToggle.appendChild(mascotFace);
@@ -1799,13 +1839,19 @@ function buildLiteShell() {
                         * (1.0 - smoothstep(0.10, 0.30, max(max(base.r, base.g), base.b) - min(min(base.r, base.g), base.b)));
                     base += vec3(0.0, 0.02, 0.08) * faceM;
                     base = mix(base, vec3(0.88, 0.30, 0.03), orangeM * 0.55);
-                    // 表情时在着色器里擦掉原眼/嘴的青光(面屏区), 不用遮罩斑块
-                    float frontM = smoothstep(0.08, 0.16, vModel.z);
-                    float eyeD = length(vec2((abs(vModel.x) - 0.105) / 0.070, (vModel.y - 0.745) / 0.105));
-                    float mouthD = length(vec2(vModel.x / 0.078, (vModel.y - 0.638) / 0.042));
-                    float erase = frontM * max((1.0 - smoothstep(0.72, 1.18, eyeD)) * uFaceErase.x,
-                        (1.0 - smoothstep(0.72, 1.18, mouthD)) * uFaceErase.y);
-                    base = mix(base, vec3(0.008, 0.055, 0.14), clamp(erase, 0.0, 1.0));
+                    // 表情时擦掉原眼/嘴: 椭圆对准眼心(y.72)/嘴心(y.60)并盖满
+                    // 眼部凸起, 硬边过渡; 擦除区在光照后压平成面屏色(见下),
+                    // 否则凸起的阴影/高光/青光会留下眼眶痕迹。
+                    float frontM = smoothstep(0.02, 0.08, vModel.z);
+                    float eyeD = length(vec2((abs(vModel.x) - 0.102) / 0.053, (vModel.y - 0.725) / 0.079));
+                    float mouthD = length(vec2(vModel.x / 0.073, (vModel.y - 0.610) / 0.046));
+                    // 羽化拉宽到椭圆外一圈: 窄羽化会在眼周留下一圈可见轮廓,
+                    // 宽羽化让擦除色与面屏原色渐变融合, 无边界线。
+                    float eyeErase = frontM * (1.0 - smoothstep(0.62, 1.72, eyeD)) * uFaceErase.x;
+                    float mouthErase = frontM * (1.0 - smoothstep(0.60, 1.72, mouthD)) * uFaceErase.y;
+                    float erase = clamp(max(eyeErase, mouthErase), 0.0, 1.0);
+                    cyanM *= 1.0 - erase;
+                    base = mix(base, vec3(0.001, 0.012, 0.070), erase);
                     vec3 n = normalize(vNor);
                     vec3 col = base * 0.40; // 卡通底光+微自发光, 暗主题也不脏暗
                     col += base * 0.12;
@@ -1824,6 +1870,16 @@ function buildLiteShell() {
                     col += irid * fres * whiteM * 0.06;
                     col += vec3(0.0, 0.42, 0.40) * cyanM * 0.08;
                     col += vec3(0.55, 0.20, 0.01) * orangeM * 0.30;
+                    // 擦除区压平: 颜色按面屏实测径向渐变拟合(中心微亮、
+                    // 向边缘/下方变暗), 与椭圆外原色同亮度, 否则整块偏亮
+                    // 会显出一圈轮廓; 再叠穹面光泽(法线连续变化, 无边界),
+                    // 避免擦除区变成无光泽的哑光斑块。
+                    float screenD = length(vec2(vModel.x / 0.26, (vModel.y - 0.71) / 0.20));
+                    float screenGlow = 1.0 - smoothstep(0.0, 1.05, screenD);
+                    vec3 screenCol = mix(vec3(0.0005, 0.004, 0.026), vec3(0.002, 0.016, 0.095), screenGlow * screenGlow * 1.95);
+                    screenCol += vec3(0.004, 0.010, 0.035) * pow(max(dot(n, normalize(vec3(-0.3, 0.6, 0.75))), 0.0), 3.0);
+                    screenCol += vec3(0.0, 0.008, 0.030) * pow(1.0 - max(n.z, 0.0), 2.0);
+                    col = mix(col, screenCol, erase);
                     col = aces(col * 0.92 * uDim);
                     frag = vec4(pow(col, vec3(0.4545)), 1.0);
                 }`;
@@ -1884,7 +1940,7 @@ function buildLiteShell() {
         if (!xzGlb.ready) return;
         const cls = navToggle.classList;
         const act = navToggle.dataset.xzMascotAct || '';
-        const animating = !!act || xzGlb.actMix > 0.01 || cls.contains('is-dragging') || xzYawState.spinStart
+        const animating = !!act || xzGlb.actMix > 0.01 || (xzGlb.faceMix || 0) > 0.01 || cls.contains('is-dragging') || xzYawState.spinStart
             || cls.contains('xz-prog-look') || cls.contains('xz-prog-typing') || cls.contains('xz-prog-sleep')
             || cls.contains('xz-prog-combo');
         const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -1903,6 +1959,14 @@ function buildLiteShell() {
         if (!act && xzGlb.actMix < 0.01) xzGlb.actMix = 0;
         const effAct = act || (xzGlb.actMix > 0 ? xzGlb.lastAct : '');
         const mix = xzGlb.actMix, amp = xzReduceMotion ? 0.25 : 1;
+        // 表情包络独立且快: 眨眼只有几百毫秒, 跟身体慢包络会永远擦不净
+        // 原眼(峰值不到八成)留下瞳痕; 快进快出并吸附到 1/0。
+        const faceTarget = effAct ? 1 : 0;
+        xzGlb.faceMix = (xzGlb.faceMix || 0) + (faceTarget - (xzGlb.faceMix || 0))
+            * (1 - Math.exp(-actDt / (faceTarget ? 30 : 55)));
+        if (faceTarget && xzGlb.faceMix > 0.96) xzGlb.faceMix = 1;
+        if (!faceTarget && xzGlb.faceMix < 0.04) xzGlb.faceMix = 0;
+        const faceMix = xzGlb.faceMix;
         let tilt = 0, pitch = 0, sx = 1, sy = 1;
         // 分件姿态: arm=[左Z,右Z,左X,右X] leg 同, head=[倾Z,俯X,转Y]
         // 左臂上举为负角/右臂为正角; 双臂内收抱肚则反号; X 负角向前伸。
@@ -1941,6 +2005,22 @@ function buildLiteShell() {
             arm = [-0.95 + kick * 0.10, 0.95 + kick * 0.10, -0.35, -0.35];
             leg = [-0.12, 0.12, kick * 0.42, -kick * 0.42];
             head = [kick * 0.04, -0.06, 0]; pitch = -0.03;
+        } else if (effAct === 'shy') {
+            const sw=Math.sin(t*5)*0.05; arm=[0.78+sw,-0.78+sw,-0.58,-0.58]; head=[0.12,0.16,0.10]; tilt=0.035; sy=0.99;
+        } else if (effAct === 'angry') {
+            const sh=Math.sin(t*16)*0.05; arm=[-0.42+sh,0.42+sh,-0.25,-0.25]; leg=[-0.08,0.08,0.05,0.05]; head=[sh,0.10,0]; tilt=sh*0.5; sx=1.01; sy=0.99;
+        } else if (effAct === 'touched') {
+            const sw=Math.sin(t*4)*0.06; arm=[0.66+sw,-0.66+sw,-0.72,-0.72]; head=[Math.sin(t*4)*0.05,0.08,0]; sy=1+Math.abs(Math.sin(t*4))*0.012;
+        } else if (effAct === 'surprised') {
+            arm=[-1.15,1.15,-0.30,-0.30]; leg=[-0.12,0.12,0.16,0.16]; head=[0,-0.10,0]; sy=1.025;
+        } else if (effAct === 'sleepy') {
+            const sw=Math.sin(t*2.2)*0.04; arm=[0.28+sw,-0.28+sw,-0.12,-0.12]; head=[0.14+sw,0.18,0]; tilt=0.045+sw*0.4; sy=0.985;
+        } else if (effAct === 'wink') {
+            arm=[-0.28,1.55+Math.sin(t*8)*0.20,0,-0.20]; head=[-0.12,-0.03,0.08]; tilt=-0.035; sy=1.01;
+        } else if (effAct === 'dizzy') {
+            const sw=Math.sin(t*7); arm=[-0.82+sw*0.16,0.82+sw*0.16,-0.25,-0.25]; leg=[-0.10,0.10,sw*0.22,-sw*0.22]; head=[sw*0.13,0.05,sw*0.10]; tilt=sw*0.055;
+        } else if (effAct === 'proud') {
+            arm=[0.72,-0.72,-0.48,-0.48]; leg=[-0.10,0.10,0.04,0.04]; head=[-0.06,-0.12,0]; pitch=-0.025; sy=1.018;
         } else if (effAct === 'hug') {
             const sq = Math.sin(t * 6) * 0.08;
             arm = [-0.72 + sq, 0.72 - sq, -0.92, -0.92];
@@ -1957,14 +2037,14 @@ function buildLiteShell() {
         // 表情层跟随头部倾斜/俯仰/转身, 转到侧面自动淡出
         if (effAct) mascotFace.dataset.act = effAct; else delete mascotFace.dataset.act;
         const faceFront = Math.max(0, Math.min(1, (58 - Math.abs(yawDeg)) / 22));
-        mascotFace.style.opacity = String(mix * faceFront);
+        mascotFace.style.opacity = String(faceMix * faceFront);
         mascotFace.style.transform = `translate(${(yawDeg * 0.22 + head[2] * 14).toFixed(2)}%, ${((pitch + head[1]) * 16).toFixed(2)}%) rotate(${(-(tilt + head[0]) * 57.2958).toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
         gl.uniform4fv(u('uArm'), arm);
         gl.uniform4fv(u('uLeg'), leg);
         gl.uniform3fv(u('uHead'), head);
         // wave 保留原眼睛只换嘴; 其余擦原眼+嘴再画新表情
-        const eraseEye = effAct && effAct !== 'wave' && effAct !== 'notify' ? mix : 0;
-        const eraseMouth = effAct ? mix : 0;
+        const eraseEye = effAct && effAct !== 'wave' && effAct !== 'notify' ? faceMix : 0;
+        const eraseMouth = effAct && effAct !== 'blink' ? faceMix : 0;
         gl.uniform2f(u('uFaceErase'), eraseEye, eraseMouth);
         gl.uniform1f(u('uAspect'), w / h);
         gl.uniform1f(u('uYaw'), yawDeg * Math.PI / 180);
@@ -2056,7 +2136,7 @@ function buildLiteShell() {
     let mascotBubbleTimer = null;
     let mascotVideoTimer = null;
     // 互动动作: GLB 整身变换 + 面屏表情层, 不换图不用视频帧
-    const XZ_MASCOT_ACTS = ['wave', 'giggle', 'pain', 'laugh', 'hug', 'blink', 'notify', 'drag'];
+    const XZ_MASCOT_ACTS = ['wave', 'giggle', 'pain', 'laugh', 'hug', 'blink', 'notify', 'drag', 'shy', 'angry', 'touched', 'surprised', 'sleepy', 'wink', 'dizzy', 'proud'];
     let mascotActTimer = null;
     let mascotActSeqTimer = null;
     const clearMascotAct = () => {
@@ -2089,7 +2169,7 @@ function buildLiteShell() {
     window.__xzMascotAct = playMascotAct;
     const scheduleBlink = () => window.setTimeout(() => {
         if (!document.hidden && !navToggle.dataset.xzMascotAct && !window.xzGenerating
-            && !navToggle.classList.contains('is-dragging')) playMascotAct('blink', 180);
+            && !navToggle.classList.contains('is-dragging')) playMascotAct('blink', 330);
         scheduleBlink();
     }, 2600 + Math.random() * 2800);
     if (!xzReduceMotion) scheduleBlink();

@@ -5540,7 +5540,24 @@ html.xz-active #xz-app { height: 100dvh !important; }
 }
 
 @media screen and (max-width: 800px) {
-    html.xz-active .xz-mascot .xz-face-blink .xz-face-line { fill: none; stroke: #35e8e2; stroke-width: 11; stroke-linecap: round; }
+    html.xz-active .xz-mascot .xz-face-blink .xz-face-line { fill: none; stroke: #35e8e2; stroke-width: 12; stroke-linecap: round; }
     html.xz-active .xz-mascot .xz-face-notify .xz-face-mouth-open,
     html.xz-active .xz-mascot .xz-face-drag .xz-face-mouth-open { fill: rgba(4,32,52,.92); stroke: #35e8e2; stroke-width: 7; }
+}
+
+/* xz-mascot-more-faces: 害羞/生气/感动/惊讶/困/眨眼/晕/得意 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="shy"] .xz-face-shy,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="angry"] .xz-face-angry,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="touched"] .xz-face-touched,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="surprised"] .xz-face-surprised,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="sleepy"] .xz-face-sleepy,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="wink"] .xz-face-wink,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="dizzy"] .xz-face-dizzy,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="proud"] .xz-face-proud { display: block; }
+    html.xz-active .xz-mascot .xz-face-blush { fill: rgba(255,138,171,.42); }
+    html.xz-active .xz-mascot .xz-face-tear { fill: rgba(125,231,255,.9); }
+    html.xz-active .xz-mascot .xz-face-anger { fill:none; stroke:#ff7a6b; stroke-width:10; stroke-linecap:round; filter:drop-shadow(0 0 5px rgba(255,122,107,.5)); }
+    html.xz-active .xz-mascot .xz-face-zzz { fill:none; stroke:#9fd8ff; stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
+    html.xz-active .xz-mascot .xz-face-spark { fill:#ffe08a; }
 }
