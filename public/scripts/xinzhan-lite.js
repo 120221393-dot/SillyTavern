@@ -281,9 +281,9 @@ function buildLiteShellFloatingPage() {
     back.addEventListener('click', () => showLiteShell('more'));
     page.appendChild(back);
     page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '悬浮窗设置'));
-    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '切到后台时小精灵悬浮显示对话状态，点它回到聊天。回到应用内自动隐藏。'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '切到后台时小精灵悬浮播报对话状态，点它回到聊天。应用内由主体小精灵导航和播报提示，不再显示小悬浮窗。'));
     const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
-    card.appendChild(xzHostSwitch('xz-floating-enabled', '悬浮窗', '后台状态悬浮小精灵', (input) => {
+    card.appendChild(xzHostSwitch('xz-floating-enabled', '后台悬浮窗', '切到后台时小精灵播报状态', (input) => {
         if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
             input.checked = !input.checked; showMascotBubble('宿主桥不可用');
         } else showMascotBubble(input.checked ? '悬浮窗已开' : '悬浮窗已关');
@@ -308,7 +308,7 @@ function buildLiteShellFloatingPage() {
 }
 function xzRefreshFloatingPage() {
     const el = document.getElementById('xz-floating-enabled');
-    if (el) el.checked = xzHostInfo()?.floatingLogBubbleEnabled === true;
+    if (el) el.checked = xzHostInfo()?.floatingBrowserEnabled === true;
 }
 function openFloatingSettingsPanel() { showLiteShell('floating'); }
 // 小精灵设置入口：功能页直达 + 长按小精灵直达，滚到大小滑杆处
@@ -1663,72 +1663,40 @@ function buildLiteShell() {
     mascotFace.setAttribute('aria-hidden', 'true');
     mascotFace.innerHTML = `
     <svg viewBox="0 0 516 720" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="xzFaceMask" cx="50%" cy="50%" r="50%">
-          <stop offset="55%" stop-color="#06283f" stop-opacity="0.94"/>
-          <stop offset="82%" stop-color="#06283f" stop-opacity="0.72"/>
-          <stop offset="100%" stop-color="#06283f" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
       <g class="xz-face xz-face-wave">
-        <ellipse class="xz-face-mask" cx="258" cy="336" rx="48" ry="32"/>
-        <path class="xz-face-line" d="M226 326 Q258 356 290 326"/>
-        <ellipse class="xz-face-blush" cx="148" cy="324" rx="25" ry="12"/>
-        <ellipse class="xz-face-blush" cx="368" cy="324" rx="25" ry="12"/>
-        <path class="xz-face-spark" d="M408 214 l7 18 18 7 -18 7 -7 18 -7 -18 -18 -7 18 -7 Z"/>
-        <path class="xz-face-spark xz-face-spark-b" d="M104 238 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5 Z"/>
+        <path class="xz-face-line" d="M228 328 Q258 352 288 328"/>
       </g>
       <g class="xz-face xz-face-giggle">
-        <ellipse class="xz-face-mask" cx="202" cy="276" rx="44" ry="56"/>
-        <ellipse class="xz-face-mask" cx="314" cy="276" rx="44" ry="56"/>
-        <ellipse class="xz-face-mask" cx="258" cy="336" rx="44" ry="32"/>
-        <path class="xz-face-line" d="M174 288 Q202 256 230 288"/>
-        <path class="xz-face-line" d="M286 288 Q314 256 342 288"/>
-        <ellipse class="xz-face-mouth-open" cx="258" cy="338" rx="21" ry="15"/>
-        <ellipse class="xz-face-tongue" cx="258" cy="346" rx="11" ry="6"/>
-        <ellipse class="xz-face-blush" cx="148" cy="324" rx="26" ry="13"/>
-        <ellipse class="xz-face-blush" cx="368" cy="324" rx="26" ry="13"/>
+        <path class="xz-face-line" d="M178 286 Q202 262 226 286"/>
+        <path class="xz-face-line" d="M290 286 Q314 262 338 286"/>
+        <ellipse class="xz-face-mouth-open" cx="258" cy="338" rx="17" ry="12"/>
       </g>
       <g class="xz-face xz-face-pain">
-        <ellipse class="xz-face-mask" cx="202" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="314" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="258" cy="336" rx="54" ry="34"/>
-        <path class="xz-face-line xz-face-line-pain" d="M180 252 L224 300 M224 252 L180 300"/>
-        <path class="xz-face-line xz-face-line-pain" d="M292 252 L336 300 M336 252 L292 300"/>
-        <rect class="xz-face-teeth" x="222" y="323" width="72" height="27" rx="12"/>
-        <path class="xz-face-teeth-line" d="M240 325 V348 M258 325 V348 M276 325 V348"/>
-        <path class="xz-face-sweat" d="M392 228 q18 26 0 38 q-18 -12 0 -38"/>
-        <path class="xz-face-pain-mark" d="M376 182 l10 16 M396 178 l-4 18 M360 174 l16 10"/>
-        <ellipse class="xz-face-blush" cx="148" cy="326" rx="22" ry="11"/>
-        <ellipse class="xz-face-blush" cx="368" cy="326" rx="22" ry="11"/>
+        <path class="xz-face-line" d="M180 258 L222 282 L180 306"/>
+        <path class="xz-face-line" d="M336 258 L294 282 L336 306"/>
+        <path class="xz-face-line xz-face-line-thin" d="M226 340 q11 -10 22 0 q11 10 22 0 q11 -10 20 0"/>
       </g>
       <g class="xz-face xz-face-laugh">
-        <ellipse class="xz-face-mask" cx="202" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="314" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="258" cy="338" rx="56" ry="40"/>
-        <path class="xz-face-line" d="M170 290 Q202 252 234 290"/>
-        <path class="xz-face-line" d="M282 290 Q314 252 346 290"/>
-        <path class="xz-face-mouth-open" d="M220 322 Q258 372 296 322 Q258 342 220 322 Z"/>
-        <ellipse class="xz-face-tongue" cx="258" cy="352" rx="18" ry="9"/>
-        <ellipse class="xz-face-blush" cx="146" cy="324" rx="27" ry="13"/>
-        <ellipse class="xz-face-blush" cx="370" cy="324" rx="27" ry="13"/>
-        <path class="xz-face-tear" d="M132 262 q16 24 0 35 q-16 -11 0 -35"/>
-        <path class="xz-face-tear xz-face-tear-b" d="M384 262 q16 24 0 35 q-16 -11 0 -35"/>
+        <path class="xz-face-line" d="M174 290 Q202 256 230 290"/>
+        <path class="xz-face-line" d="M286 290 Q314 256 342 290"/>
+        <path class="xz-face-mouth-open" d="M218 322 Q258 372 298 322 Q258 342 218 322 Z"/>
+      </g>
+      <g class="xz-face xz-face-blink">
+        <path class="xz-face-line" d="M180 282 Q202 292 224 282"/>
+        <path class="xz-face-line" d="M292 282 Q314 292 336 282"/>
+      </g>
+      <g class="xz-face xz-face-notify">
+        <ellipse class="xz-face-mouth-open" cx="258" cy="338" rx="15" ry="17"/>
+      </g>
+      <g class="xz-face xz-face-drag">
+        <circle class="xz-face-dot-eye" cx="202" cy="278" r="13"/>
+        <circle class="xz-face-dot-eye" cx="314" cy="278" r="13"/>
+        <ellipse class="xz-face-mouth-open" cx="258" cy="340" rx="13" ry="16"/>
       </g>
       <g class="xz-face xz-face-hug">
-        <ellipse class="xz-face-mask" cx="202" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="314" cy="276" rx="46" ry="58"/>
-        <ellipse class="xz-face-mask" cx="258" cy="338" rx="52" ry="38"/>
-        <path class="xz-face-heart-eye" transform="translate(202 276) scale(1.55)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
-        <path class="xz-face-heart-eye" transform="translate(314 276) scale(1.55)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
-        <path class="xz-face-mouth-open" d="M226 324 Q258 368 290 324 Q258 342 226 324 Z"/>
-        <ellipse class="xz-face-tongue" cx="258" cy="350" rx="15" ry="8"/>
-        <ellipse class="xz-face-blush" cx="146" cy="324" rx="28" ry="14"/>
-        <ellipse class="xz-face-blush" cx="370" cy="324" rx="28" ry="14"/>
-        <path class="xz-face-heart" transform="translate(92 318) scale(1.15)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
-        <path class="xz-face-heart xz-face-heart-b" transform="translate(424 318) scale(1.15)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
-        <path class="xz-face-heart xz-face-heart-c" transform="translate(116 238) scale(0.8)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
-        <path class="xz-face-heart xz-face-heart-d" transform="translate(400 238) scale(0.8)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
+        <path class="xz-face-heart-eye" transform="translate(202 278) scale(1.25)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
+        <path class="xz-face-heart-eye" transform="translate(314 278) scale(1.25)" d="M0 14 C-22 -4 -14 -24 0 -12 C14 -24 22 -4 0 14 Z"/>
+        <path class="xz-face-line" d="M228 326 Q258 354 288 326"/>
       </g>
     </svg>`;
     navToggle.appendChild(mascotFace);
@@ -1756,12 +1724,52 @@ function buildLiteShell() {
             const vs = `#version 300 es
                 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv;
                 uniform vec3 uScale, uOffset, uCenter; uniform float uFit, uAspect, uYaw, uTilt, uPitch; uniform vec2 uSquash;
-                out vec3 vNor; out vec2 vUv; out vec3 vPos;
+                uniform vec4 uArm; uniform vec4 uLeg; uniform vec3 uHead;
+                out vec3 vNor; out vec2 vUv; out vec3 vPos; out vec3 vModel;
+                vec3 rotX(vec3 v, float a){ float c=cos(a), s=sin(a); return vec3(v.x, v.y*c-v.z*s, v.y*s+v.z*c); }
+                vec3 rotY(vec3 v, float a){ float c=cos(a), s=sin(a); return vec3(v.x*c+v.z*s, v.y, -v.x*s+v.z*c); }
+                vec3 rotZ(vec3 v, float a){ float c=cos(a), s=sin(a); return vec3(v.x*c-v.y*s, v.x*s+v.y*c, v.z); }
                 void main(){
-                    vec3 p = aPos * uScale + uOffset - uCenter;
+                    vec3 q = aPos * uScale + uOffset;
+                    vModel = q;
+                    vec3 n0 = aNor;
+                    // 分件伪骨骼: 单网格按空间权重分左右臂/双腿/头部,
+                    // 关节处平滑过渡不撕裂。臂区 |x|>.24 且 z 窄(-.11~.05),
+                    // 与躯干栈片(z 更宽)可分开; 肩枢轴 (±.225,.475,-.035)。
+                    float side = q.x < 0.0 ? -1.0 : 1.0;
+                    float armW = smoothstep(0.195, 0.27, abs(q.x))
+                        * (1.0 - smoothstep(0.465, 0.545, q.y))
+                        * smoothstep(0.205, 0.275, q.y)
+                        * (1.0 - smoothstep(0.055, 0.115, abs(q.z + 0.035)));
+                    if (armW > 0.001) {
+                        vec3 piv = vec3(side * 0.225, 0.475, -0.035);
+                        float az = side < 0.0 ? uArm.x : uArm.y;
+                        float ax = side < 0.0 ? uArm.z : uArm.w;
+                        vec3 r = rotZ(rotX(q - piv, ax), az) + piv;
+                        vec3 rn = rotZ(rotX(n0, ax), az);
+                        q = mix(q, r, armW); n0 = normalize(mix(n0, rn, armW));
+                    }
+                    float legW = (1.0 - smoothstep(0.175, 0.255, q.y))
+                        * smoothstep(0.012, 0.055, abs(q.x));
+                    if (legW > 0.001) {
+                        vec3 piv = vec3(side * 0.09, 0.235, -0.01);
+                        float az = side < 0.0 ? uLeg.x : uLeg.y;
+                        float ax = side < 0.0 ? uLeg.z : uLeg.w;
+                        vec3 r = rotZ(rotX(q - piv, ax), az) + piv;
+                        vec3 rn = rotZ(rotX(n0, ax), az);
+                        q = mix(q, r, legW); n0 = normalize(mix(n0, rn, legW));
+                    }
+                    float headW = smoothstep(0.525, 0.625, q.y);
+                    if (headW > 0.001) {
+                        vec3 piv = vec3(0.0, 0.555, -0.01);
+                        vec3 r = rotZ(rotX(rotY(q - piv, uHead.z), uHead.y), uHead.x) + piv;
+                        vec3 rn = rotZ(rotX(rotY(n0, uHead.z), uHead.y), uHead.x);
+                        q = mix(q, r, headW); n0 = normalize(mix(n0, rn, headW));
+                    }
+                    vec3 p = q - uCenter;
                     float cy = cos(uYaw), sy = sin(uYaw);
                     p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
-                    vec3 n = vec3(aNor.x * cy + aNor.z * sy, aNor.y, -aNor.x * sy + aNor.z * cy);
+                    vec3 n = vec3(n0.x * cy + n0.z * sy, n0.y, -n0.x * sy + n0.z * cy);
                     float ct = cos(uTilt), st = sin(uTilt);
                     p = vec3(p.x * ct - p.y * st, p.x * st + p.y * ct, p.z);
                     n = vec3(n.x * ct - n.y * st, n.x * st + n.y * ct, n.z);
@@ -1774,14 +1782,14 @@ function buildLiteShell() {
                 }`;
             const fs = `#version 300 es
                 precision highp float;
-                uniform sampler2D uTex; uniform float uDim;
-                in vec3 vNor; in vec2 vUv; in vec3 vPos;
+                uniform sampler2D uTex; uniform float uDim; uniform vec2 uFaceErase;
+                in vec3 vNor; in vec2 vUv; in vec3 vPos; in vec3 vModel;
                 out vec4 frag;
                 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
                 void main(){
                     vec3 base = texture(uTex, vUv).rgb;
                     float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
-                    base = mix(vec3(lum), base, 1.12);
+                    base = mix(vec3(lum), base, 1.03);
                     float cyanM = smoothstep(0.015, 0.10, min(base.g, base.b) - base.r)
                         * smoothstep(0.18, 0.45, max(base.g, base.b)) * (1.0 - smoothstep(0.80, 0.97, lum) * 0.55);
                     float orangeM = smoothstep(0.10, 0.32, base.r - base.b) * smoothstep(0.04, 0.20, base.g - base.b)
@@ -1790,22 +1798,32 @@ function buildLiteShell() {
                     float whiteM = smoothstep(0.55, 0.85, lum)
                         * (1.0 - smoothstep(0.10, 0.30, max(max(base.r, base.g), base.b) - min(min(base.r, base.g), base.b)));
                     base += vec3(0.0, 0.02, 0.08) * faceM;
-                    base = mix(base, vec3(0.88, 0.30, 0.03), orangeM * 0.92);
+                    base = mix(base, vec3(0.88, 0.30, 0.03), orangeM * 0.55);
+                    // 表情时在着色器里擦掉原眼/嘴的青光(面屏区), 不用遮罩斑块
+                    float frontM = smoothstep(0.08, 0.16, vModel.z);
+                    float eyeD = length(vec2((abs(vModel.x) - 0.105) / 0.070, (vModel.y - 0.745) / 0.105));
+                    float mouthD = length(vec2(vModel.x / 0.078, (vModel.y - 0.638) / 0.042));
+                    float erase = frontM * max((1.0 - smoothstep(0.72, 1.18, eyeD)) * uFaceErase.x,
+                        (1.0 - smoothstep(0.72, 1.18, mouthD)) * uFaceErase.y);
+                    base = mix(base, vec3(0.008, 0.055, 0.14), clamp(erase, 0.0, 1.0));
                     vec3 n = normalize(vNor);
-                    vec3 col = base * 0.34;
+                    vec3 col = base * 0.40; // 卡通底光+微自发光, 暗主题也不脏暗
+                    col += base * 0.12;
                     col += base * vec3(0.55, 0.62, 0.72) * (0.5 + 0.5 * n.y) * 0.35;
                     vec3 key = normalize(vec3(-0.45, 0.75, 0.65));
-                    col += base * vec3(1.0, 0.95, 0.89) * max(dot(n, key), 0.0) * 1.05;
-                    col += base * vec3(1.0, 0.72, 0.84) * max(dot(n, normalize(vec3(-0.8, 0.3, 0.4))), 0.0) * 0.30;
-                    col += base * vec3(0.37, 0.95, 0.88) * max(dot(n, normalize(vec3(0.7, -0.2, 0.5))), 0.0) * 0.14;
+                    float keyD = max(dot(n, key), 0.0);
+                    float toon = smoothstep(0.08, 0.22, keyD) * 0.45 + smoothstep(0.45, 0.62, keyD) * 0.35 + smoothstep(0.78, 0.92, keyD) * 0.20;
+                    col += base * vec3(1.0, 0.95, 0.89) * toon * 0.82;
+                    col += base * vec3(1.0, 0.80, 0.88) * max(dot(n, normalize(vec3(-0.8, 0.3, 0.4))), 0.0) * 0.16;
+                    col += base * vec3(0.55, 0.92, 0.90) * max(dot(n, normalize(vec3(0.7, -0.2, 0.5))), 0.0) * 0.07;
                     col += base * vec3(0.62, 0.96, 1.0) * pow(max(dot(n, normalize(vec3(0.5, 0.4, -0.8))), 0.0), 2.0) * 0.35;
                     vec3 hv = normalize(key + vec3(0.0, 0.0, 1.0));
-                    col += vec3(1.0, 0.98, 0.95) * pow(max(dot(n, hv), 0.0), 42.0) * 0.32;
+                    col += vec3(1.0, 0.98, 0.95) * pow(max(dot(n, hv), 0.0), 42.0) * 0.06;
                     float fres = pow(1.0 - max(n.z, 0.0), 3.0);
                     vec3 irid = mix(vec3(1.0, 0.62, 0.78), vec3(0.35, 0.95, 0.92), clamp(n.x * 0.5 + 0.5, 0.0, 1.0));
-                    col += irid * fres * whiteM * 0.16;
-                    col += vec3(0.0, 0.50, 0.48) * cyanM * 0.38;
-                    col += vec3(0.60, 0.20, 0.01) * orangeM * 0.65;
+                    col += irid * fres * whiteM * 0.06;
+                    col += vec3(0.0, 0.42, 0.40) * cyanM * 0.08;
+                    col += vec3(0.55, 0.20, 0.01) * orangeM * 0.30;
                     col = aces(col * 0.92 * uDim);
                     frag = vec4(pow(col, vec3(0.4545)), 1.0);
                 }`;
@@ -1886,19 +1904,68 @@ function buildLiteShell() {
         const effAct = act || (xzGlb.actMix > 0 ? xzGlb.lastAct : '');
         const mix = xzGlb.actMix, amp = xzReduceMotion ? 0.25 : 1;
         let tilt = 0, pitch = 0, sx = 1, sy = 1;
+        // 分件姿态: arm=[左Z,右Z,左X,右X] leg 同, head=[倾Z,俯X,转Y]
+        // 左臂上举为负角/右臂为正角; 双臂内收抱肚则反号; X 负角向前伸。
+        let arm = [0, 0, 0, 0], leg = [0, 0, 0, 0], head = [0, 0, 0];
         const t = now / 1000;
-        if (effAct === 'wave') { tilt = Math.sin(t * 9) * 0.11; pitch = Math.sin(t * 9) * 0.05; sy = 1 + Math.abs(Math.sin(t * 9)) * 0.035; }
-        else if (effAct === 'giggle') { tilt = Math.sin(t * 22) * 0.05; pitch = 0.07 + Math.sin(t * 22) * 0.03; sy = 0.97 + Math.abs(Math.sin(t * 22)) * 0.035; }
-        else if (effAct === 'pain') { tilt = Math.sin(t * 26) * 0.07; pitch = 0.20 + Math.sin(t * 26) * 0.035; sx = 1.08; sy = 0.90; }
-        else if (effAct === 'laugh') { tilt = Math.sin(t * 11) * 0.14; pitch = Math.sin(t * 11 + 0.7) * 0.13; sy = 1 + Math.abs(Math.sin(t * 11)) * 0.07; sx = 0.96; }
-        else if (effAct === 'hug' || cls.contains('is-dragging')) { pitch = 0.13 + Math.sin(t * 7) * 0.035; sx = 1.06; sy = 1.06; }
+        if (effAct === 'wave') {
+            arm = [-0.30, 2.02 + Math.sin(t * 10) * 0.34, 0, -0.22];
+            leg = [0, 0, Math.sin(t * 10) * 0.10, -Math.sin(t * 10) * 0.10];
+            head = [-0.10, -0.04, 0.10];
+            tilt = Math.sin(t * 5) * 0.035; sy = 1 + Math.abs(Math.sin(t * 5)) * 0.015;
+        } else if (effAct === 'giggle') {
+            const sh = Math.sin(t * 20) * 0.07;
+            arm = [0.92 + sh, -0.92 + sh, -0.62, -0.62]; // 手停身侧防穿肚
+            head = [Math.sin(t * 20) * 0.045, 0.13, 0];
+            tilt = Math.sin(t * 20) * 0.022; sy = 0.99;
+        } else if (effAct === 'pain') {
+            const sh = Math.sin(t * 24) * 0.06;
+            arm = [0.70 + sh, -0.70 + sh, -0.72, -0.72]; // 手停肚外防穿模
+            leg = [0.10, -0.10, 0.14, -0.06];
+            head = [0.13, 0.20, -0.08];
+            pitch = 0.06; sx = 1.015; sy = 0.975;
+        } else if (effAct === 'laugh') {
+            const sw = Math.sin(t * 9) * 0.30;
+            arm = [-1.95 + sw, 1.95 + sw, -0.15, -0.15];
+            leg = [-0.14, 0.14, Math.sin(t * 9) * 0.34, -Math.sin(t * 9) * 0.34];
+            head = [Math.sin(t * 9) * 0.09, -0.15 + Math.sin(t * 9) * 0.05, 0];
+            tilt = Math.sin(t * 9) * 0.05; sy = 1 + Math.abs(Math.sin(t * 9)) * 0.025;
+        } else if (effAct === 'blink') {
+            head = [0.03, 0.05, 0]; sy = 0.995;
+        } else if (effAct === 'notify') {
+            arm = [-0.25, 1.72 + Math.sin(t * 8) * 0.22, 0, -0.18];
+            leg = [0, 0, Math.sin(t * 8) * 0.08, -Math.sin(t * 8) * 0.08];
+            head = [-0.08, -0.05, 0.06]; sy = 1.01;
+        } else if (effAct === 'drag' || cls.contains('is-dragging')) {
+            const kick = Math.sin(t * 11);
+            arm = [-0.95 + kick * 0.10, 0.95 + kick * 0.10, -0.35, -0.35];
+            leg = [-0.12, 0.12, kick * 0.42, -kick * 0.42];
+            head = [kick * 0.04, -0.06, 0]; pitch = -0.03;
+        } else if (effAct === 'hug') {
+            const sq = Math.sin(t * 6) * 0.08;
+            arm = [-0.72 + sq, 0.72 - sq, -0.92, -0.92];
+            leg = [-0.10, 0.10, 0.10, 0.10];
+            head = [0, 0.09, 0];
+            pitch = 0.035; sx = 1.015; sy = 1.015;
+        }
+        if (!effAct && !xzReduceMotion) { sy = 1 + Math.sin(t * 2.2) * 0.006; head = [Math.sin(t * 0.7) * 0.018, 0, Math.sin(t * 0.5) * 0.03]; }
         tilt *= mix * amp; pitch *= mix * amp;
         sx = 1 + (sx - 1) * mix * amp; sy = 1 + (sy - 1) * mix * amp;
-        // 表情层跟随整身倾斜/挤压/转身, 转到侧面自动淡出
+        arm = arm.map((v) => v * mix * amp);
+        leg = leg.map((v) => v * mix * amp);
+        head = head.map((v) => v * (effAct ? mix * amp : amp));
+        // 表情层跟随头部倾斜/俯仰/转身, 转到侧面自动淡出
         if (effAct) mascotFace.dataset.act = effAct; else delete mascotFace.dataset.act;
         const faceFront = Math.max(0, Math.min(1, (58 - Math.abs(yawDeg)) / 22));
         mascotFace.style.opacity = String(mix * faceFront);
-        mascotFace.style.transform = `translateX(${(yawDeg * 0.22).toFixed(2)}%) rotate(${(-tilt * 57.2958).toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+        mascotFace.style.transform = `translate(${(yawDeg * 0.22 + head[2] * 14).toFixed(2)}%, ${((pitch + head[1]) * 16).toFixed(2)}%) rotate(${(-(tilt + head[0]) * 57.2958).toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+        gl.uniform4fv(u('uArm'), arm);
+        gl.uniform4fv(u('uLeg'), leg);
+        gl.uniform3fv(u('uHead'), head);
+        // wave 保留原眼睛只换嘴; 其余擦原眼+嘴再画新表情
+        const eraseEye = effAct && effAct !== 'wave' && effAct !== 'notify' ? mix : 0;
+        const eraseMouth = effAct ? mix : 0;
+        gl.uniform2f(u('uFaceErase'), eraseEye, eraseMouth);
         gl.uniform1f(u('uAspect'), w / h);
         gl.uniform1f(u('uYaw'), yawDeg * Math.PI / 180);
         gl.uniform1f(u('uTilt'), tilt);
@@ -1918,9 +1985,13 @@ function buildLiteShell() {
     const xzYawLoop = (now) => {
         requestAnimationFrame(xzYawLoop);
         if (document.hidden) { xzYawState.last = now; return; }
+        const cls = navToggle.classList;
+        const idleGate = !navToggle.dataset.xzMascotAct && !cls.contains('is-dragging') && !xzYawState.spinStart
+            && !cls.contains('xz-prog-look') && !cls.contains('xz-prog-typing') && !cls.contains('xz-prog-combo');
+        if (idleGate && now - (xzYawState.gateLast || 0) < 50) return; // 待机约20fps省电, 交互60fps
+        xzYawState.gateLast = now;
         const dt = Math.min(50, Math.max(1, now - (xzYawState.last || now)));
         xzYawState.last = now;
-        const cls = navToggle.classList;
         let target = 0; // 待机静止正面
         let bob = 0;
         if (xzYawState.spinStart) {
@@ -1985,7 +2056,7 @@ function buildLiteShell() {
     let mascotBubbleTimer = null;
     let mascotVideoTimer = null;
     // 互动动作: GLB 整身变换 + 面屏表情层, 不换图不用视频帧
-    const XZ_MASCOT_ACTS = ['wave', 'giggle', 'pain', 'laugh', 'hug'];
+    const XZ_MASCOT_ACTS = ['wave', 'giggle', 'pain', 'laugh', 'hug', 'blink', 'notify', 'drag'];
     let mascotActTimer = null;
     let mascotActSeqTimer = null;
     const clearMascotAct = () => {
@@ -1997,6 +2068,9 @@ function buildLiteShell() {
     };
     const playMascotAct = (name, ms = 1800) => {
         if (!XZ_MASCOT_ACTS.includes(name)) return;
+        const cur = navToggle.dataset.xzMascotAct || '';
+        if (navToggle.classList.contains('is-dragging') && name !== 'drag') return; // 拖动最高优先级
+        if (cur === 'pain' && (name === 'wave' || name === 'blink' || name === 'notify')) return;
         window.clearTimeout(mascotActTimer);
         window.clearTimeout(mascotActSeqTimer);
         navToggle.classList.remove(...XZ_MASCOT_ACTS.map((a) => `xz-act-${a}`));
@@ -2013,12 +2087,18 @@ function buildLiteShell() {
         mascotActSeqTimer = window.setTimeout(() => playMascotAct('giggle', 1700), 950);
     };
     window.__xzMascotAct = playMascotAct;
+    const scheduleBlink = () => window.setTimeout(() => {
+        if (!document.hidden && !navToggle.dataset.xzMascotAct && !window.xzGenerating
+            && !navToggle.classList.contains('is-dragging')) playMascotAct('blink', 180);
+        scheduleBlink();
+    }, 2600 + Math.random() * 2800);
+    if (!xzReduceMotion) scheduleBlink();
     const playMascotVideo = (name, ms = 2600) => {
         navToggle.classList.remove('xz-prog-idle', 'xz-prog-typing', 'xz-prog-sleep', 'xz-prog-click', 'xz-prog-combo', 'xz-prog-dragHug', 'xz-prog-dragScruff', 'xz-prog-look');
         void navToggle.offsetWidth;
         navToggle.classList.add(`xz-prog-${name}`);
         if (name === 'click') playMascotAct('wave', 1700);
-        else if (name === 'dragHug') playMascotAct('hug', 0);
+        else if (name === 'dragHug') playMascotAct('drag', 0);
         else if (name === 'typing') clearMascotAct();
         navToggle.dispatchEvent(new CustomEvent('xz-mascot-action', { detail: { name } }));
         window.clearTimeout(mascotVideoTimer);
@@ -2083,7 +2163,7 @@ function buildLiteShell() {
         const text = String(msg || '').replace(/<[^>]+>/g, '').trim();
         if (!text) return;
         xzLastNotice = text;
-        if (kind === 'error') xzSetMascotState('error', 4000);
+        if (kind === 'error') { xzSetMascotState('error', 4000); playMascotAct('pain', 2200); } else if (kind === 'success' || kind === 'info') playMascotAct('notify', 1600);
         if (text.length <= 20) {
             showMascotBubble(text);
         } else {
@@ -2118,7 +2198,7 @@ function buildLiteShell() {
             ctx.eventSource.on(et.GENERATION_STARTED, () => { window.xzGenerating = true; pushHost('thinking'); xzSetMascotState('thinking'); playMascotVideo('typing', 0); showMascotBubble('思考中…'); });
             if (et.STREAM_TOKEN_RECEIVED) ctx.eventSource.on(et.STREAM_TOKEN_RECEIVED, () => { if (window.xzGenerating) { pushHost('streaming'); xzSetMascotState('generating'); } });
             if (et.TOOL_CALLS_PERFORMED) ctx.eventSource.on(et.TOOL_CALLS_PERFORMED, () => pushHost('tool'));
-            ctx.eventSource.on(et.GENERATION_ENDED, () => { window.xzGenerating = false; pushHost('done'); xzSetMascotState('done', 2600); showMascotBubble('好了！'); });
+            ctx.eventSource.on(et.GENERATION_ENDED, () => { window.xzGenerating = false; pushHost('done'); xzSetMascotState('done', 2600); playMascotAct('notify', 1800); showMascotBubble('好了！'); });
             ctx.eventSource.on(et.GENERATION_STOPPED, () => { window.xzGenerating = false; pushHost('done'); xzSetMascotState('idle'); showMascotBubble('停下啦'); });
             if (et.MESSAGE_RECEIVED) ctx.eventSource.on(et.MESSAGE_RECEIVED, () => {
                 const local = xzHostLocalSettings();

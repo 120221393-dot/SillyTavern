@@ -4381,7 +4381,10 @@ html.xz-active #xz-app { height: 100dvh !important; }
     html.xz-active .xz-mascot .xz-mascot-face[data-act="giggle"] .xz-face-giggle,
     html.xz-active .xz-mascot .xz-mascot-face[data-act="pain"] .xz-face-pain,
     html.xz-active .xz-mascot .xz-mascot-face[data-act="laugh"] .xz-face-laugh,
-    html.xz-active .xz-mascot .xz-mascot-face[data-act="hug"] .xz-face-hug { display: block; }
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="hug"] .xz-face-hug,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="blink"] .xz-face-blink,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="notify"] .xz-face-notify,
+    html.xz-active .xz-mascot .xz-mascot-face[data-act="drag"] .xz-face-drag { display: block; }
     html.xz-active .xz-mascot .xz-face-mask { fill: url(#xzFaceMask); }
     html.xz-active .xz-mascot .xz-face-line {
         fill: none; stroke: #4df3ef; stroke-width: 13;
@@ -5511,4 +5514,33 @@ html.xz-active #xz-app { height: 100dvh !important; }
         margin: 0 !important; padding: 0 !important; border: 0 !important;
         background: none !important; box-shadow: none !important;
     }
+}
+
+/* xz-mascot-clean: 分件肢体 + 极简表情。表情只用与原眼同色的细线,
+   无遮罩斑块/腮红/泪滴/爱心堆叠; 原眼嘴由着色器擦除。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-face-line {
+        stroke: #35e8e2; stroke-width: 10;
+        filter: drop-shadow(0 0 5px rgba(53, 232, 226, .55));
+    }
+    html.xz-active .xz-mascot .xz-face-line-thin { stroke-width: 8; }
+    html.xz-active .xz-mascot .xz-face-mouth-open {
+        fill: rgba(4, 32, 52, .88); stroke: #35e8e2; stroke-width: 6;
+        filter: drop-shadow(0 0 5px rgba(53, 232, 226, .45));
+    }
+    html.xz-active .xz-mascot .xz-face-heart-eye {
+        fill: #ff8fab;
+        filter: drop-shadow(0 0 5px rgba(255, 143, 171, .5));
+    }
+}
+
+/* xz-mascot-guide: 贴片表情补眨眼/通知/被拎起, 细线同色不破相。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-face-dot-eye { fill: #35e8e2; filter: drop-shadow(0 0 5px rgba(53,232,226,.55)); }
+}
+
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot .xz-face-blink .xz-face-line { fill: none; stroke: #35e8e2; stroke-width: 11; stroke-linecap: round; }
+    html.xz-active .xz-mascot .xz-face-notify .xz-face-mouth-open,
+    html.xz-active .xz-mascot .xz-face-drag .xz-face-mouth-open { fill: rgba(4,32,52,.92); stroke: #35e8e2; stroke-width: 7; }
 }
