@@ -970,7 +970,37 @@ function generateExtensionElement(name, manifest, isActive, isDisabled, isExtern
 
     const nameSpan = document.createElement('span');
     nameSpan.classList.add('extension_name');
-    nameSpan.textContent = displayName;
+    // 心栈 Lite: 内置扩展中文名生成时直接渲染,不等后台观察器事后改字
+    const XZ_BUILTIN_EXT_NAMES = {
+        'Assets': '资源下载',
+        'Data Bank (Chat Attachments)': '数据银行（聊天附件）',
+        'Image Captioning': '图片识别',
+        'Connection Profiles': '连接配置',
+        'Character Expressions': '角色表情',
+        'Gallery': '图库',
+        'Summarize': '自动总结',
+        'Quick Replies': '快捷回复',
+        'Regex': '正则表达式',
+        'Image Generation': '图片生成',
+        'Token Counter': '词元计数',
+        'Chat Translation': '聊天翻译',
+        'TTS': '语音朗读',
+        'Vector Storage': '向量存储',
+    };
+    const xzZhName = getExtensionType(name) === 'system' ? XZ_BUILTIN_EXT_NAMES[displayName] : null;
+    if (xzZhName) {
+        nameSpan.dataset.xzExtNameDone = '1';
+        nameSpan.dataset.xzOriginalName = displayName;
+        const main = document.createElement('span');
+        main.className = 'xz-ext-name-zh';
+        main.textContent = xzZhName;
+        const sub = document.createElement('span');
+        sub.className = 'xz-ext-name-original';
+        sub.textContent = displayName;
+        nameSpan.append(main, sub);
+    } else {
+        nameSpan.textContent = displayName;
+    }
 
     const authorSpan = document.createElement('span');
     authorSpan.classList.add('extension_author');

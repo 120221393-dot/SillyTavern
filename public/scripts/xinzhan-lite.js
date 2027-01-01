@@ -193,7 +193,7 @@ function buildLiteShellHostPage() {
     back.addEventListener('click', () => showLiteShell('more'));
     page.appendChild(back);
     page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '安卓宿主设置'));
-    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '应用更新、悬浮球、通知等宿主功能，独立页面，不在扩展插件里。'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '应用更新、通知等宿主功能，独立页面，不在扩展插件里。悬浮窗在小精灵导航里单独设置。'));
     const version = liteShellEl('p', 'xz-host-version', '宿主桥不可用');
     version.id = 'xz-host-version';
     page.appendChild(version);
@@ -222,11 +222,6 @@ function buildLiteShellHostPage() {
     page.appendChild(actions);
 
     const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
-    card.appendChild(xzHostSwitch('xz-host-floating', '悬浮球', '后台状态悬浮小精灵', (input) => {
-        if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
-            input.checked = !input.checked; showMascotBubble('宿主桥不可用');
-        } else showMascotBubble(input.checked ? '悬浮球已开' : '悬浮球已关');
-    }));
     card.appendChild(xzHostSwitch('xz-host-pull', '下拉刷新', '下拉页面刷新酒馆', (input) => {
         if (xzHostBridge()?.setWebViewPullRefreshEnabled?.(input.checked) !== true) {
             input.checked = !input.checked; showMascotBubble('宿主桥不可用');
@@ -265,7 +260,6 @@ function xzRefreshHostPage() {
         ? `宿主 ${info.hostVersion || ''} · APK ${info.apkVersionName || ''} (${info.apkVersionCode || ''})${info.serverReady ? ' · 本地服务运行中' : ''}`
         : '宿主桥不可用（浏览器预览时开关不可用）';
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v === true; };
-    set('xz-host-floating', info?.floatingLogBubbleEnabled);
     set('xz-host-pull', info?.webViewPullRefreshEnabled);
     const local = xzHostLocalSettings();
     set('xz-host-compact', local.compactChatLayout);
@@ -274,6 +268,54 @@ function xzRefreshHostPage() {
     xzPollHostUpdate();
 }
 function openHostSettingsPanel() { showLiteShell('host'); }
+
+// ── 悬浮窗独立页：小精灵环形导航第五钮直达，与宿主设置分开 ──
+function buildLiteShellFloatingPage() {
+    const page = liteShellEl('section', 'sillydroid-lite-shell-page sillydroid-lite-shell-page-floating');
+    page.dataset.page = 'floating';
+    const back = liteShellEl('button', 'sillydroid-lite-shell-back-btn');
+    back.type = 'button';
+    back.appendChild(liteShellEl('i', 'fa-solid fa-chevron-left'));
+    back.appendChild(liteShellEl('span', '', '功能'));
+    back.addEventListener('click', () => showLiteShell('more'));
+    page.appendChild(back);
+    page.appendChild(liteShellEl('h1', 'sillydroid-lite-shell-title', '悬浮窗设置'));
+    page.appendChild(liteShellEl('p', 'sillydroid-lite-shell-subtitle', '切到后台时小精灵悬浮显示对话状态，点它回到聊天。回到应用内自动隐藏。'));
+    const card = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
+    card.appendChild(xzHostSwitch('xz-floating-enabled', '悬浮窗', '后台状态悬浮小精灵', (input) => {
+        if (xzHostBridge()?.setFloatingLogsBubbleEnabled?.(input.checked) !== true) {
+            input.checked = !input.checked; showMascotBubble('宿主桥不可用');
+        } else showMascotBubble(input.checked ? '悬浮窗已开' : '悬浮窗已关');
+    }));
+    page.appendChild(card);
+    const states = liteShellEl('div', 'sillydroid-lite-shell-card xz-host-switches');
+    for (const [label, desc] of [
+        ['思考中', '橙色状态圈转动'],
+        ['输出中', '青色状态圈转动'],
+        ['调用工具中', '紫色状态圈转动'],
+        ['完成啦', '绿色整圈，约 3 秒后回待机'],
+    ]) {
+        const row = liteShellEl('div', 'xz-host-switch-row');
+        const text = liteShellEl('span', 'xz-host-switch-text');
+        text.appendChild(liteShellEl('span', 'xz-host-switch-label', label));
+        text.appendChild(liteShellEl('span', 'xz-host-switch-desc', desc));
+        row.appendChild(text);
+        states.appendChild(row);
+    }
+    page.appendChild(states);
+    return page;
+}
+function xzRefreshFloatingPage() {
+    const el = document.getElementById('xz-floating-enabled');
+    if (el) el.checked = xzHostInfo()?.floatingLogBubbleEnabled === true;
+}
+function openFloatingSettingsPanel() { showLiteShell('floating'); }
+// 小精灵设置入口：功能页直达 + 长按小精灵直达，滚到大小滑杆处
+function openMascotSettingsPanel() {
+    showLiteShell('chatdisplay');
+    window.setTimeout(() => document.getElementById('xz-field-mascotSize')
+        ?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+}
 
 function formatLiteShellTime(timestamp) {
     const value = Number(timestamp);
@@ -1040,6 +1082,7 @@ function buildLiteShellMorePage() {
         ]],
         ['外观', [
             ['fa-text-height', '聊天显示', '消息字号、字体、行距与间距，吉祥物大小', '聊天 显示 字号 字体 行距 间距 大小 font size 吉祥物', () => showLiteShell('chatdisplay')],
+            ['fa-robot', '小精灵设置', '大小 40–120px、透明度；单击开导航、连点有反应、拖动换位置、长按进这里', '小精灵 吉祥物 大小 透明度 mascot 机器人', openMascotSettingsPanel],
             ['fa-palette', '主题外观', '切换主题后新界面颜色即时跟随', '主题 外观 颜色 字体 theme 用户设置 界面', () => openTavernDrawer(liteShellDrawerTargets.userSettings)],
             ['fa-panorama', '背景', '聊天背景图', '背景 background 背景图 壁纸', () => openTavernDrawer(liteShellDrawerTargets.backgrounds)],
         ]],
@@ -1051,11 +1094,7 @@ function buildLiteShellMorePage() {
             ['fa-font', '格式化', '提示词拼装规则，新手不用改', '格式化 formatting instruct 上下文 模板 格式', () => openTavernDrawer(liteShellDrawerTargets.formatting)],
         ]],
         ['应用', [
-            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知等', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
-            ['fa-circle-dot', '悬浮窗', '后台状态悬浮球开关', '悬浮 悬浮窗 悬浮球 后台 状态', () => {
-                openHostSettingsPanel();
-                window.setTimeout(() => document.getElementById('xz-host-floating')?.scrollIntoView({ block: 'center' }), 300);
-            }],
+            ['fa-mobile-screen', '安卓宿主设置', '应用更新、通知等（悬浮窗在小精灵导航里）', '宿主 安卓 设置 更新 通知 版本 反馈', openHostSettingsPanel],
         ]],
     ];
 
@@ -1202,6 +1241,7 @@ function buildLiteShellChatDisplayPage() {
     const sliderInputs = {};
     for (const [key, label, min, max, step, format] of sliders) {
         const field = liteShellEl('div', 'sillydroid-lite-shell-field');
+        field.id = `xz-field-${key}`;
         const head = liteShellEl('div', 'sillydroid-lite-shell-field-head');
         head.appendChild(liteShellEl('label', 'sillydroid-lite-shell-field-label', label));
         const value = liteShellEl('span', 'sillydroid-lite-shell-field-value', format(getChatDisplaySettings()[key]));
@@ -1267,6 +1307,7 @@ function buildLiteShell() {
     root.appendChild(buildLiteShellMorePage());
     root.appendChild(buildLiteShellChatDisplayPage());
     root.appendChild(buildLiteShellHostPage());
+    root.appendChild(buildLiteShellFloatingPage());
 
     const nav = liteShellEl('nav', 'sillydroid-lite-shell-nav');
     const navItems = [
@@ -1274,7 +1315,7 @@ function buildLiteShell() {
         ['characters', 'fa-address-card', '角色', () => showLiteShell('characters')],
         ['api', 'fa-plug', '连接', () => openApiPanel()],
         ['more', 'fa-layer-group', '功能', () => showLiteShell('more')],
-        ['host', 'fa-mobile-screen', '宿主', () => openHostSettingsPanel()],
+        ['floating', 'fa-circle-dot', '悬浮窗', () => openFloatingSettingsPanel()],
     ];
     const armNavAutoClose = () => {
         const onOutside = (event) => {
@@ -1343,15 +1384,20 @@ function buildLiteShell() {
     const XZ_YAW_PTS = [[-180, 5], [-90, 0], [-35, 1], [0, 2], [35, 3], [90, 4], [180, 5]];
     let xzYawSeg = -1, xzYawFront = -1;
     const xzYawOp = [-1, -1, -1, -1, -1, -1]; // 上帧 opacity, 量化后没变就不写 DOM
-    const xzApplyYaw = (yaw) => {
-        const y = ((yaw + 540) % 360) - 180;
+    const xzApplyYaw = (yaw, sharp) => {
+        let y = ((yaw + 540) % 360) - 180;
+        if (Math.abs(y) <= 4) y = 0; // 正面死区: 待机只显示正面单图, 绝对清晰无重影
         let seg = XZ_YAW_PTS.length - 2;
         for (let i = 0; i < XZ_YAW_PTS.length - 1; i++) {
             if (y <= XZ_YAW_PTS[i + 1][0]) { seg = i; break; }
         }
         const a = XZ_YAW_PTS[seg], b = XZ_YAW_PTS[seg + 1];
         const t = (y - a[0]) / (b[0] - a[0]);
-        const e = t * 0.75 + (t * t * (3 - 2 * t)) * 0.25;
+        // 锐化混合: 慢速时 e=t^3/(t^3+(1-t)^3), 8° 时副图仅 3%(旧版 20% 重影发糊);
+        // 转圈/拖动快速时 sharp=false 近线性, 防中段跳变。
+        const e = sharp === false
+            ? t * 0.75 + (t * t * (3 - 2 * t)) * 0.25
+            : (t * t * t) / (t * t * t + (1 - t) * (1 - t) * (1 - t) + 1e-9);
         if (seg !== xzYawSeg) {
             xzYawSeg = seg;
             mascotViewImgs.forEach((im, i) => {
@@ -1378,8 +1424,8 @@ function buildLiteShell() {
         const dt = Math.min(50, Math.max(1, now - (xzYawState.last || now)));
         xzYawState.last = now;
         const cls = navToggle.classList;
-        let target = 8 * Math.sin(now / 7000 * Math.PI * 2); // 待机小幅慢转, 防头晕
-        let bob = -0.8 + 0.8 * Math.sin(now / 4500 * Math.PI * 2);
+        let target = 0; // 待机静止正面, 不晃不糊(旧版 ±8° 常转+浮动=一直重影)
+        let bob = 0;
         if (xzYawState.spinStart) {
             // 850ms 转整圈峰值角速度过高(30fps 时一帧跳 ~28°); 放慢到 1500ms,
             // 正弦缓入缓出峰值仅均速 1.57 倍, 60fps 每帧约 4-6°, 不跳方位。
@@ -1391,10 +1437,10 @@ function buildLiteShell() {
         } else {
             if (cls.contains('is-dragging')) target = xzYawState.dragYaw;
             else if (cls.contains('is-pressed')) target = xzYawState.pressYaw;
-            else if (cls.contains('xz-prog-look')) target = 30 * Math.sin(now / 3600 * Math.PI * 2);
-            else if (cls.contains('xz-prog-typing')) target = 8 * Math.sin(now / 2200 * Math.PI * 2);
-            else if (cls.contains('xz-prog-sleep')) { target = 10; bob = 1.5 + Math.sin(now / 4000 * Math.PI * 2); }
-            else if (cls.contains('xz-prog-combo')) target = 40 * Math.sin(now / 1400 * Math.PI * 2);
+            else if (cls.contains('xz-prog-look')) target = 16 * Math.sin(now / 4800 * Math.PI * 2);
+            else if (cls.contains('xz-prog-typing')) target = 5 * Math.sin(now / 2800 * Math.PI * 2);
+            else if (cls.contains('xz-prog-sleep')) { target = 5; bob = 0.3 * Math.sin(now / 5000 * Math.PI * 2); }
+            else if (cls.contains('xz-prog-combo')) target = 28 * Math.sin(now / 1600 * Math.PI * 2);
             xzYawState.yaw += (target - xzYawState.yaw) * (1 - Math.exp(-dt / 180));
         }
         const bobQ = Math.round(bob * 10) / 10;
@@ -1407,7 +1453,7 @@ function buildLiteShell() {
             xzYawSleep = sleeping;
             mascotViews.style.filter = sleeping ? 'brightness(0.92) saturate(1.05)' : '';
         }
-        xzApplyYaw(xzYawState.yaw);
+        xzApplyYaw(xzYawState.yaw, !(xzYawState.spinStart || cls.contains('is-dragging')));
     };
     requestAnimationFrame(xzYawLoop);
     window.__xzMascotYaw = xzYawState;
@@ -1566,7 +1612,7 @@ function buildLiteShell() {
         }
         mascotCombo += 1;
         window.clearTimeout(mascotComboTimer);
-        mascotComboTimer = window.setTimeout(() => { mascotCombo = 0; }, 650);
+        mascotComboTimer = window.setTimeout(() => { mascotCombo = 0; }, 900); // 真机连点间隔放宽到 900ms
         if (mascotCombo >= 4) {
             playMascotAnim('xz-anim-hug'); playMascotVideo('combo', 3200);
             spawnMascotHearts(navToggle);
@@ -1577,7 +1623,7 @@ function buildLiteShell() {
         } else if (mascotCombo === 2) {
             playMascotAnim('xz-anim-jump'); playMascotVideo('click', 2600);
             showMascotBubble(mascotPhrases[2]);
-        } else if (['panel', 'chatdisplay', 'host'].includes(document.body.dataset.xzPage)) {
+        } else if (['panel', 'chatdisplay', 'host', 'floating'].includes(document.body.dataset.xzPage)) {
             // 功能子页面：点吉祥物直接返回，不弹导航
             playMascotAnim('xz-anim-squash');
             setLiteShellNavCollapsed(true);
@@ -1643,6 +1689,13 @@ function buildLiteShell() {
             finalX: rect.left, finalY: rect.top,
         };
         navToggle.setPointerCapture(event.pointerId);
+        dragState.longTimer = window.setTimeout(() => {
+            if (dragState && !dragState.moved) {
+                dragState.longPressed = true;
+                showMascotBubble('小精灵设置');
+                openMascotSettingsPanel();
+            }
+        }, 600);
         // 按压反馈：朝触点倾斜 + 压扁
         const tiltX = ((event.clientX - rect.left) / rect.width - 0.5) * 22;
         const tiltY = ((event.clientY - rect.top) / rect.height - 0.5) * -18;
@@ -1658,6 +1711,7 @@ function buildLiteShell() {
         if (!dragState.moved && Math.hypot(dx, dy) < 7) return;
         if (!dragState.moved) {
             dragState.moved = true;
+            window.clearTimeout(dragState.longTimer);
             dragState.size = navToggle.getBoundingClientRect().width;
             navToggle.classList.add('is-dragging'); playMascotVideo(Math.random() < 0.5 ? 'dragHug' : 'dragScruff', 0);
             document.body.classList.add('xz-ring-dragging');
@@ -1683,6 +1737,8 @@ function buildLiteShell() {
     const endDrag = (event) => {
         if (!dragState) return;
         const wasDrag = dragState.moved;
+        const wasLongPress = dragState.longPressed === true;
+        window.clearTimeout(dragState.longTimer);
         // 按抬起坐标落位，不用最后一次 move 的旧坐标，避免快速甩动时落点与烟花错位
         let dragFinalX = dragState.finalX;
         let dragFinalY = dragState.finalY;
@@ -1742,6 +1798,8 @@ function buildLiteShell() {
                 ['#ff8a3d', '#ffd166', '#ff8fab', '#8ecae6', '#b8f1cc']);
             layoutRadialNav();
             wakeNavToggle();
+        } else if (wasLongPress) {
+            mascotPhysRelease(); // 长按已进设置页，松手不再触发单击导航
         } else {
             mascotPhysRelease();
             mascotTap();
@@ -1826,6 +1884,8 @@ function showLiteShell(page = 'home') {
         refreshLiteShellApiPage();
     } else if (page === 'host') {
         xzRefreshHostPage();
+    } else if (page === 'floating') {
+        xzRefreshFloatingPage();
     }
     syncLiteShellFloats();
 }
@@ -1923,7 +1983,7 @@ window.addEventListener('resize', () => layoutRadialNav());
 // 吉祥物生命状态机：没事自己左右看、伸懒腰、小跳
 function startMascotLife(mascot) {
     // 程序生命状态机：浮动/左右看/打盹，全是等比变换，单图不变形
-    const scenes = ['xz-prog-idle', 'xz-prog-look', 'xz-prog-idle', 'xz-prog-sleep'];
+    const scenes = ['xz-prog-idle', 'xz-prog-idle', 'xz-prog-idle', 'xz-prog-look', 'xz-prog-idle', 'xz-prog-idle', 'xz-prog-sleep', 'xz-prog-idle'];
     let idx = 0;
     const tick = () => {
         const busy = document.body.classList.contains('xz-nav-open')
@@ -1934,7 +1994,7 @@ function startMascotLife(mascot) {
             mascot.classList.remove(...scenes, 'xz-prog-typing');
             mascot.classList.add(window.xzGenerating ? 'xz-prog-typing' : scenes[idx % scenes.length]);
             idx += 1;
-            setTimeout(tick, 5200);
+            setTimeout(tick, 6500);
         } else {
             setTimeout(tick, 1800);
         }

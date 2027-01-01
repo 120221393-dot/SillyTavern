@@ -2472,7 +2472,9 @@ html.xz-active #xz-app { height: 100dvh !important; }
         min-height: 28px !important; line-height: 1.25 !important; gap: 6px !important;
     }
     html.xz-active #top-settings-holder .drawer-content input[type="checkbox"] {
-        width: 18px !important; height: 18px !important; margin: 0 !important; flex: none;
+        width: 18px !important; height: 18px !important;
+        min-width: 18px !important; max-width: 18px !important;
+        min-height: 18px !important; max-height: 18px !important; margin: 0 !important; flex: none;
     }
     html.xz-active #top-settings-holder .drawer-content hr { margin: 3px 0 !important; }
     html.xz-active #top-settings-holder .drawer-content .flex-container {
@@ -4113,6 +4115,175 @@ html.xz-active #xz-app { height: 100dvh !important; }
 .xz-host-switch-input:checked + .xz-host-switch-track { background: var(--xz-accent, #ff8a3d); }
 .xz-host-switch-input:checked + .xz-host-switch-track::after { transform: translateX(20px); }
 
-/* xz-ext-names: 内置扩展中文名 + 原名小字 */
+/* xz-ext-names: 内置扩展中文名 + 原名小字;每项不描边 */
 .xz-ext-name-zh { font-weight: 600; }
 .xz-ext-name-original { display: block; font-size: 11px; line-height: 1.25; opacity: .6; font-weight: 400; }
+.extensions_info .extension_block { border: none !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+
+/* xz-ext-rows: 扩展列项照心栈主版（黑夜与金）——扁行、黑渐变、金角高光、无副标题徽章 */
+@media screen and (max-width: 800px) {
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer {
+        padding: 0 !important; margin: 0 0 5px !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block .xz-ext-desc,
+    html.xz-active #top-settings-holder #rm_extensions_block .xz-ext-chip { display: none !important; }
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer-header,
+    html.xz-active #top-settings-holder #rm_extensions_block .standoutHeader {
+        display: flex !important; align-items: center !important; gap: 6px !important;
+        min-height: 38px !important; height: auto !important; box-sizing: border-box !important;
+        padding: 3px 5px 3px 10px !important; margin: 0 !important;
+        border-radius: 12px !important;
+        background: linear-gradient(135deg,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 82%, var(--xz-text, #f2f3f5)) 0%,
+            var(--xz-bg, #0f1115) 38%,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 88%, #000) 72%,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 92%, var(--xz-accent, #e18a24)) 115%) !important;
+        border: 1px solid color-mix(in srgb, var(--xz-border, #2b303d) 82%, var(--xz-accent, #e18a24)) !important;
+        box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--xz-accent, #e18a24) 30%, transparent),
+            inset -1px -1px 0 color-mix(in srgb, var(--xz-text, #f2f3f5) 22%, transparent) !important;
+        font-size: 15px !important; font-weight: 700 !important; line-height: 1.2 !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer-header > b,
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer-header > span:first-child { flex: 1; min-width: 0; }
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer-icon {
+        flex: none !important; margin-left: auto !important; order: 99 !important;
+        width: 30px !important; height: 30px !important;
+        display: grid !important; place-items: center !important;
+        font-size: 15px !important; line-height: 1 !important;
+        color: var(--xz-bg, #0f1115) !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block .inline-drawer-content {
+        padding: 6px 4px 4px !important; margin: 0 !important;
+    }
+}
+
+/* xz-ext-notify-align: 扩展页顶部标题与更新通知同行对齐，按钮落第二行 */
+@media screen and (max-width: 800px) {
+    html.xz-active #top-settings-holder #rm_extensions_block .extensions_block > div:first-child {
+        display: grid !important;
+        grid-template-columns: auto auto 1fr !important;
+        grid-template-areas: "xz-ext-title xz-ext-notify xz-ext-notify" "xz-ext-manage xz-ext-install ." !important;
+        align-items: center !important;
+        column-gap: 8px !important; row-gap: 6px !important;
+        width: 100% !important; box-sizing: border-box !important;
+        margin: 0 !important; padding: 2px 0 0 !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block .extensions_block > div:first-child > h3 {
+        grid-area: xz-ext-title !important; min-width: 0 !important;
+        margin: 0 !important; padding: 0 !important;
+        font-size: 16px !important; line-height: 24px !important; font-weight: 700 !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block label[for="extensions_notify_updates"] {
+        grid-area: xz-ext-notify !important; justify-self: end !important; min-width: 0 !important;
+        display: flex !important; align-items: center !important;
+        gap: 6px !important; min-height: 24px !important;
+        margin: 0 !important; padding: 0 !important;
+        font-size: 14px !important; line-height: 24px !important;
+        white-space: nowrap !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block #extensions_notify_updates {
+        flex: none !important; align-self: center !important;
+        width: 18px !important; height: 18px !important;
+        min-width: 18px !important; max-width: 18px !important;
+        min-height: 18px !important; max-height: 18px !important;
+        margin: 0 !important; padding: 0 !important;
+        transform: none !important; vertical-align: middle !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block label[for="extensions_notify_updates"] > span {
+        min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+        line-height: 24px !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block #extensions_details {
+        grid-area: xz-ext-manage !important; justify-self: start !important; margin: 0 !important;
+    }
+    html.xz-active #top-settings-holder #rm_extensions_block #third_party_extension_button {
+        grid-area: xz-ext-install !important; justify-self: start !important; margin: 0 !important;
+    }
+}
+
+/* xz-panel-rows: 其他面板条目统一扩展整洁行——扁行、黑渐变、粗标题、圆箭头 */
+@media screen and (max-width: 800px) {
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer {
+        padding: 0 !important; margin: 0 0 5px !important;
+        background: transparent !important; border: none !important; box-shadow: none !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-header,
+    html.xz-active #top-settings-holder .drawer-content .standoutHeader:not(#respective-presets-block .standoutHeader):not(.xz-persona .standoutHeader) {
+        display: flex !important; align-items: center !important; gap: 6px !important;
+        min-height: 38px !important; height: auto !important; box-sizing: border-box !important;
+        padding: 3px 5px 3px 10px !important; margin: 0 0 5px !important;
+        border-radius: 12px !important;
+        background: linear-gradient(135deg,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 82%, var(--xz-text, #f2f3f5)) 0%,
+            var(--xz-bg, #0f1115) 38%,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 88%, #000) 72%,
+            color-mix(in srgb, var(--xz-bg, #0f1115) 92%, var(--xz-accent, #e18a24)) 115%) !important;
+        border: 1px solid color-mix(in srgb, var(--xz-border, #2b303d) 82%, var(--xz-accent, #e18a24)) !important;
+        box-shadow: inset 1px 1px 0 color-mix(in srgb, var(--xz-accent, #e18a24) 30%, transparent),
+            inset -1px -1px 0 color-mix(in srgb, var(--xz-text, #f2f3f5) 22%, transparent) !important;
+        font-size: 15px !important; font-weight: 700 !important; line-height: 1.2 !important;
+        color: var(--xz-text, #f2f3f5) !important;
+    }
+    /* 折叠头本身不带下间距，间距由容器承担，避免双倍行距 */
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer > .inline-drawer-header { margin-bottom: 0 !important; }
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-header > b,
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-header > strong,
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-header > span:first-child,
+    html.xz-active #top-settings-holder .drawer-content .standoutHeader > span:first-child { flex: 1; min-width: 0; }
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-icon {
+        flex: none !important; margin-left: auto !important; order: 99 !important;
+        width: 30px !important; height: 30px !important;
+        display: grid !important; place-items: center !important;
+        border-radius: 50% !important;
+        background: color-mix(in srgb, var(--xz-text, #f2f3f5) 72%, transparent) !important;
+        font-size: 15px !important; line-height: 1 !important;
+        color: var(--xz-bg, #0f1115) !important;
+    }
+    /* 预设采样头图标是「展开/收起」文字钮，不套圆箭头 */
+    html.xz-active #range_block_openai .inline-drawer-icon {
+        width: auto !important; height: auto !important; border-radius: 999px !important;
+        background: transparent !important; font-size: 12px !important;
+        color: var(--xz-muted, #9aa3b2) !important; padding: 2px 8px !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .inline-drawer-content {
+        padding: 6px 4px 4px !important; margin: 0 !important;
+    }
+}
+
+@media screen and (max-width: 800px) {
+    /* 格式化页双栏在手机上改单栏，条目标题不被挤成竖排 */
+    html.xz-active #advanced-formatting-button .drawer-content #ContextSettings,
+    html.xz-active #advanced-formatting-button .drawer-content #InstructSettings {
+        flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .standoutHeader > div:first-child { flex: 1; min-width: 0; }
+}
+@media screen and (max-width: 800px) {
+    /* 条目标题行不参与标签-控件并排，占满整行 */
+    html.xz-active #top-settings-holder .drawer-content .xz-inline-row:has(> .standoutHeader),
+    html.xz-active #top-settings-holder .drawer-content .xz-inline-row:has(> .inline-drawer-header) {
+        display: block !important;
+    }
+    html.xz-active #top-settings-holder .drawer-content .xz-inline-row > .standoutHeader,
+    html.xz-active #top-settings-holder .drawer-content .xz-inline-row > .inline-drawer-header {
+        width: 100% !important; max-width: none !important; flex: none !important;
+    }
+}
+
+/* xz-mascot-sharp: 清晰不晃。去 translateZ/backface/will-change 合成层
+   (层按 1x 光栅化后缩放/移动重采样发糊), 去 perspective; 待机不淡化
+   (旧 is-idle 0.88 叠默认 0.95 只剩 0.84, 发灰像糊)。 */
+@media screen and (max-width: 800px) {
+    html.xz-active .xz-mascot { perspective: none !important; will-change: auto !important; }
+    html.xz-active .xz-mascot .xz-mascot-views { will-change: auto !important; }
+    html.xz-active .xz-mascot .xz-mascot-views img {
+        transform: none !important;
+        backface-visibility: visible !important;
+        will-change: auto !important;
+        filter: none !important;
+        image-rendering: auto !important;
+    }
+    html.xz-active .xz-mascot.is-idle { opacity: var(--xz-mascot-opacity, 0.95) !important; }
+}
