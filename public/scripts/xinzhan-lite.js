@@ -1836,18 +1836,47 @@ function buildLiteShell() {
                 out vec4 frag;
                 vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
                 void main(){
-                    vec3 base = texture(uTex, vUv).rgb;
+                    vec3 baseRaw = texture(uTex, vUv).rgb;
+                    vec3 baseBlur = textureLod(uTex, vUv, 3.4).rgb;
+                    float rawLum = dot(baseRaw, vec3(0.2126, 0.7152, 0.0722));
+                    float rawSat = max(max(baseRaw.r, baseRaw.g), baseRaw.b) - min(min(baseRaw.r, baseRaw.g), baseRaw.b);
+                    float cleanWhiteM = smoothstep(0.42, 0.78, rawLum) * (1.0 - smoothstep(0.16, 0.38, rawSat));
+                    float cleanFaceM = smoothstep(0.02, 0.10, baseRaw.b - baseRaw.r) * (1.0 - smoothstep(0.12, 0.32, rawLum));
+                    float cleanCyanM = smoothstep(0.015, 0.10, min(baseRaw.g, baseRaw.b) - baseRaw.r) * smoothstep(0.18, 0.45, max(baseRaw.g, baseRaw.b));
+                    // 贴图只有512且带裂纹/黄斑: 白身和面屏用模糊采样压脏细节,
+                    // 青缝/眼嘴靠cleanCyanM保护不糊; 再把白身拉向干净冷白。
+                    vec3 base = mix(baseRaw, baseBlur, clamp(cleanWhiteM * 0.78 + cleanFaceM * 0.88, 0.0, 0.78) * (1.0 - cleanCyanM * smoothstep(0.30, 0.55, rawLum) * 0.90));
+                    base = mix(base, vec3(0.86, 0.90, 0.94), cleanWhiteM * 0.34);
+                    float faceRegion = smoothstep(0.02, 0.08, vModel.z)
+                        * (1.0 - smoothstep(0.80, 1.02, length(vec2(vModel.x / 0.245, (vModel.y - 0.695) / 0.175))));
+                    float eyeKeep = 1.0 - smoothstep(0.75, 1.35, length(vec2((abs(vModel.x) - 0.102) / 0.053, (vModel.y - 0.725) / 0.079)));
+                    float mouthKeep = 1.0 - smoothstep(0.75, 1.35, length(vec2(vModel.x / 0.073, (vModel.y - 0.610) / 0.046)));
+                    vec3 cleanScreen = mix(vec3(0.001, 0.010, 0.055), vec3(0.004, 0.035, 0.145),
+                        clamp(1.0 - length(vec2(vModel.x / 0.24, (vModel.y - 0.70) / 0.18)), 0.0, 1.0));
+                    base = mix(base, cleanScreen, faceRegion * 0.94 * (1.0 - max(eyeKeep, mouthKeep)));
                     float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
-                    base = mix(vec3(lum), base, 1.03);
+                    base = mix(vec3(lum), base, 1.06); // 降饱和去老化黄青脏色
                     float cyanM = smoothstep(0.015, 0.10, min(base.g, base.b) - base.r)
                         * smoothstep(0.18, 0.45, max(base.g, base.b)) * (1.0 - smoothstep(0.80, 0.97, lum) * 0.55);
-                    float orangeM = smoothstep(0.10, 0.32, base.r - base.b) * smoothstep(0.04, 0.20, base.g - base.b)
-                        * smoothstep(0.35, 0.60, base.r) * (1.0 - smoothstep(0.85, 0.98, base.b));
+                    // 心核贴图实为黄(r/g高b低), 旧阈值g-b<0.20且r<0.60把心核挡在门外,
+                    // 这是心核一直发黄不橙的根因; 放宽到黄橙区, 白身靠r-b小排除。
+                    float orangeM = smoothstep(0.08, 0.30, base.r - base.b) * smoothstep(0.02, 0.18, base.g - base.b)
+                        * smoothstep(0.40, 0.65, base.r) * (1.0 - smoothstep(0.55, 0.85, base.b));
                     float faceM = smoothstep(0.02, 0.10, base.b - base.r) * (1.0 - smoothstep(0.12, 0.30, lum));
                     float whiteM = smoothstep(0.55, 0.85, lum)
                         * (1.0 - smoothstep(0.10, 0.30, max(max(base.r, base.g), base.b) - min(min(base.r, base.g), base.b)));
-                    base += vec3(0.0, 0.02, 0.08) * faceM;
-                    base = mix(base, vec3(0.88, 0.30, 0.03), orangeM * 0.55);
+                    base += vec3(0.0, 0.006, 0.028) * faceM;
+                    base = mix(base, vec3(0.02, 0.78, 0.74), cyanM * 0.32); // 青缝拉回原图饱和青
+                    // 眼/嘴贴图本身偏白, 只加发光会过曝洗白; 先强染色再发光
+                    float eyePaint = eyeKeep * smoothstep(0.18, 0.45, lum);
+                    float mouthPaint = mouthKeep * smoothstep(0.18, 0.45, lum);
+                    base = mix(base, vec3(0.0, 0.40, 0.42), eyePaint * 0.82);
+                    base = mix(base, vec3(0.0, 0.42, 0.44), mouthPaint * 0.75);
+                    // 心核按位置兜底识别(胸口椭圆+暖色), 不只靠颜色阈值
+                    float heartRegion = smoothstep(0.02, 0.08, vModel.z)
+                        * (1.0 - smoothstep(0.70, 1.30, length(vec2(vModel.x / 0.105, (vModel.y - 0.400) / 0.090))));
+                    orangeM = max(orangeM, heartRegion * smoothstep(0.015, 0.08, base.r - base.b));
+                    base = mix(base, vec3(0.80, 0.15, 0.01), orangeM * 0.92); // 心核去黄改深橙
                     // 表情时擦掉原眼/嘴: 椭圆对准眼心(y.72)/嘴心(y.60)并盖满
                     // 眼部凸起, 硬边过渡; 擦除区在光照后压平成面屏色(见下),
                     // 否则凸起的阴影/高光/青光会留下眼眶痕迹。
@@ -1862,23 +1891,37 @@ function buildLiteShell() {
                     cyanM *= 1.0 - erase;
                     base = mix(base, vec3(0.001, 0.012, 0.070), erase);
                     vec3 n = normalize(vNor);
-                    vec3 col = base * 0.40; // 卡通底光+微自发光, 暗主题也不脏暗
-                    col += base * 0.12;
-                    col += base * vec3(0.55, 0.62, 0.72) * (0.5 + 0.5 * n.y) * 0.35;
+                    vec3 col = base * 0.20; // 新版光线1 env=0.2
+                    col += base * vec3(0.55, 0.62, 0.72) * (0.5 + 0.5 * n.y) * 0.22; // hemi=0.22
                     vec3 key = normalize(vec3(-0.45, 0.75, 0.65));
                     float keyD = max(dot(n, key), 0.0);
-                    float toon = smoothstep(0.08, 0.22, keyD) * 0.45 + smoothstep(0.45, 0.62, keyD) * 0.35 + smoothstep(0.78, 0.92, keyD) * 0.20;
-                    col += base * vec3(1.0, 0.95, 0.89) * toon * 0.82;
-                    col += base * vec3(1.0, 0.80, 0.88) * max(dot(n, normalize(vec3(-0.8, 0.3, 0.4))), 0.0) * 0.16;
-                    col += base * vec3(0.55, 0.92, 0.90) * max(dot(n, normalize(vec3(0.7, -0.2, 0.5))), 0.0) * 0.07;
-                    col += base * vec3(0.62, 0.96, 1.0) * pow(max(dot(n, normalize(vec3(0.5, 0.4, -0.8))), 0.0), 2.0) * 0.35;
+                    col += base * vec3(1.0, 0.95, 0.89) * (0.18 + 0.82 * keyD) * 0.62; // 光线1 key=1.45 平滑主光
+                    col += base * vec3(1.0, 0.86, 0.92) * max(dot(n, normalize(vec3(-0.8, 0.3, 0.4))), 0.0) * 0.10;
+                    col += base * vec3(0.72, 0.94, 0.94) * max(dot(n, normalize(vec3(0.7, -0.2, 0.5))), 0.0) * 0.06;
+                    col += base * vec3(0.78, 0.94, 1.0) * pow(max(dot(n, normalize(vec3(0.5, 0.4, -0.8))), 0.0), 2.0) * 0.26;
                     vec3 hv = normalize(key + vec3(0.0, 0.0, 1.0));
-                    col += vec3(1.0, 0.98, 0.95) * pow(max(dot(n, hv), 0.0), 42.0) * 0.06;
+                    col += vec3(1.0, 0.99, 0.97) * pow(max(dot(n, hv), 0.0), 24.0) * 0.055; // 柔高光去粗糙颗粒
                     float fres = pow(1.0 - max(n.z, 0.0), 3.0);
                     vec3 irid = mix(vec3(1.0, 0.62, 0.78), vec3(0.35, 0.95, 0.92), clamp(n.x * 0.5 + 0.5, 0.0, 1.0));
-                    col += irid * fres * whiteM * 0.06;
-                    col += vec3(0.0, 0.42, 0.40) * cyanM * 0.08;
-                    col += vec3(0.55, 0.20, 0.01) * orangeM * 0.30;
+                    col += irid * fres * whiteM * 0.05;
+                    // 发光分层(对照原图): 眼最亮带白芯+光晕, 嘴次之, 青缝/栈片底光,
+                    // 心核橙光带暖晕; 表情擦除时cyanM已清零, 光晕同步关, 不留痕。
+                    float eyeGlow = cyanM * eyeKeep;
+                    float mouthGlow = cyanM * mouthKeep;
+                    float seamGlow = cyanM * (1.0 - max(eyeKeep, mouthKeep));
+                    float eyeHalo = frontM * (1.0 - smoothstep(0.65, 2.30, eyeD)) * (1.0 - erase);
+                    float mouthHalo = frontM * (1.0 - smoothstep(0.65, 2.10, mouthD)) * (1.0 - erase);
+                    col += vec3(0.0, 0.82, 0.78) * max(eyeGlow, eyePaint * (1.0 - erase)) * 0.30;
+                    col += vec3(0.55, 1.0, 0.96) * eyeGlow * eyeGlow * 0.10; // 眼白芯(过曝会洗白, 压低)
+                    col += vec3(0.0, 0.62, 0.60) * eyeHalo * 0.035;
+                    col += vec3(0.0, 0.80, 0.76) * mouthGlow * 0.24;
+                    col += vec3(0.0, 0.58, 0.56) * mouthHalo * 0.020;
+                    col += vec3(0.0, 0.72, 0.68) * seamGlow * 0.09;
+                    float heartD = length(vec2(vModel.x / 0.105, (vModel.y - 0.400) / 0.090));
+                    float heartHalo = frontM * (1.0 - smoothstep(0.55, 1.90, heartD));
+                    col += vec3(1.0, 0.27, 0.01) * orangeM * 0.30;
+                    col += vec3(1.0, 0.42, 0.04) * orangeM * orangeM * 0.12; // 心核亮芯(过量会洗成黄)
+                    col += vec3(1.0, 0.42, 0.05) * heartHalo * 0.040;
                     // 擦除区压平: 颜色按面屏实测径向渐变拟合(中心微亮、
                     // 向边缘/下方变暗), 与椭圆外原色同亮度, 否则整块偏亮
                     // 会显出一圈轮廓; 再叠穹面光泽(法线连续变化, 无边界),
@@ -1889,7 +1932,7 @@ function buildLiteShell() {
                     screenCol += vec3(0.004, 0.010, 0.035) * pow(max(dot(n, normalize(vec3(-0.3, 0.6, 0.75))), 0.0), 3.0);
                     screenCol += vec3(0.0, 0.008, 0.030) * pow(1.0 - max(n.z, 0.0), 2.0);
                     col = mix(col, screenCol, erase);
-                    col = aces(col * 0.92 * uDim);
+                    col = aces(col * 0.98 * uDim); // 提亮干净
                     frag = vec4(pow(col, vec3(0.4545)), 1.0);
                 }`;
             const compile = (type, src) => {
